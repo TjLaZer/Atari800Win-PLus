@@ -208,9 +208,12 @@ never read by that code.
   the size now changes on press, and the system "maximize" command does
   the same.                                                    Confirmed
 - Built automatically on GitHub with Visual Studio 2022.
-- Confirmed: starts, runs games at full speed, sound is clean, all four
-  window sizes work, full screen works, all stretch modes look right.
-  Not yet confirmed: new cartridge types, joystick re-detection.
+- Confirmed by TjLaZer on Windows 11, 18 December 2026: starts, runs games
+  at full speed, sound is clean, all four window sizes, maximize button,
+  full screen, all stretch modes, Street Fighter II (v1.14) and Winter
+  Games cartridges, joystick unplug and re-detection.
+  Not individually tested: the other 21 cartridge types (they share one
+  engine, which was tested on its own), and the crash-handling additions.
 - Settings: stored in a newer layout than 4.1, so the first run may clear
   some of them.
 
