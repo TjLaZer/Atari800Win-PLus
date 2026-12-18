@@ -1,0 +1,45 @@
+name: Build Atari800Win PLus 4.2 TjLaZer
+
+on:
+  push:
+    branches: [ "4.2-tjlazer" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build (Release, Win32)
+        shell: cmd
+        run: >
+          msbuild Build\Vs2010\Atari800WinPLus.sln
+          /m /nologo /v:minimal
+          /p:Configuration=Release /p:Platform=Win32
+          /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
+          /flp:logfile=build.log;verbosity=normal
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Collect exe
+        shell: cmd
+        run: |
+          mkdir out
+          for /r %%f in (Atari800Win*.exe) do copy "%%f" out\
+          copy Distribution\SDL.dll out\
+          copy BUILDING_4.2_TjLaZer.txt out\
+          copy gpl.txt out\
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atari800WinPLus-4.2-TjLaZer
+          path: out
