@@ -158,6 +158,24 @@ static void Screen_GDI_Double                  ( void );
 static void Screen_GDI_Double_Interpolation    ( void );
 static void Screen_GDI_Double_Scanlines        ( void );
 static void Screen_GDI_Double_HiEnd            ( void );
+static void Screen_GDI_Scaled                  ( void );
+
+/* 4.2 TjLaZer: borderless full screen and whole-number zoom */
+
+#define SCALED_MAX_ZOOM		8
+#define STATUS_BAR_ID		0xE801	/* AFX_IDW_STATUS_BAR */
+
+static BOOL  s_bBorderless    = FALSE;	/* Borderless full screen is active */
+static ULONG s_ulSavedState   = 0;		/* g_Screen.ulState before entering it */
+static LONG  s_lSavedStyle    = 0;		/* Frame window style   */
+static LONG  s_lSavedExStyle  = 0;		/* Frame extended style */
+static LONG  s_lSavedViewEx   = 0;		/* View extended style  */
+static HMENU s_hSavedMenu     = NULL;
+static BOOL  s_bSavedBarShown = FALSE;
+
+static UBYTE *s_pScanBuf = NULL;		/* 8-bit picture with rows multiplied (scan lines) */
+static ULONG *s_pSoftBuf = NULL;		/* 32-bit picture for Smooth and 80's TV */
+static BITMAPINFOHEADER s_bmihSoft;
 
 /* data for HiEnd stretching mode */
 
@@ -1083,17 +1101,37 @@ Screen_SetWindowSize(
 	if( g_hMainWnd )
 	{
 		int  nMenuHeight = GetSystemMetrics( SM_CYMENU );
-		int  nHeight = Screen_HEIGHT;
-		int  nWidth  = ATARI_VIS_WIDTH;
+		int  nZoom   = Screen_GetWindowZoom();
+		int  nHeight = Screen_HEIGHT * nZoom;
+		int  nWidth  = ATARI_VIS_WIDTH * nZoom;
+		int  nVirtPos, nVirtSize;
 		RECT rc;
 
-		if( _IsFlagSet( g_Screen.ulState, SM_WRES_DOUBLE ) )
-		{
-			nHeight = ATARI_DOUBLE_HEIGHT;
-			nWidth  = ATARI_DOUBLE_VIS_WIDTH;
-		}
+		/* The borderless full screen covers the whole monitor; leave it alone */
+		if( s_bBorderless )
+			return;
+
 		if( !hView )
 			hView = g_hViewWnd;
+
+		/* Keep the saved position on a visible monitor: a window placed for
+		   one size may hang off the desktop at a bigger one */
+		nVirtPos  = GetSystemMetrics( SM_XVIRTUALSCREEN );
+		nVirtSize = GetSystemMetrics( SM_CXVIRTUALSCREEN );
+		if( g_nStartX < nVirtPos || g_nStartX + nWidth + 16 > nVirtPos + nVirtSize )
+		{
+			g_nStartX = (GetSystemMetrics( SM_CXSCREEN ) - nWidth - 16) / 2;
+			if( g_nStartX < 0 )
+				g_nStartX = 0;
+		}
+		nVirtPos  = GetSystemMetrics( SM_YVIRTUALSCREEN );
+		nVirtSize = GetSystemMetrics( SM_CYVIRTUALSCREEN );
+		if( g_nStartY < nVirtPos || g_nStartY + nHeight + 90 > nVirtPos + nVirtSize )
+		{
+			g_nStartY = (GetSystemMetrics( SM_CYSCREEN ) - nHeight - 90) / 2;
+			if( g_nStartY < 0 )
+				g_nStartY = 0;
+		}
 
 		/* Set main window size and position */
 		for( ;; )
@@ -1163,7 +1201,21 @@ SetupWindowedDisplay( void )
 	if( _IsFlagSet( g_Screen.ulState, SM_OPTN_USE_GDI ) )
 	{
 		/* Specifics for non-DirectDraw windowed modes */
-		if( _IsFlagSet( g_Screen.ulState, SM_WRES_DOUBLE ) )
+		if( s_bBorderless || _IsFlagSet( g_Screen.ulState, SM_WRES_TRIPLE | SM_WRES_QUAD ) )
+		{
+			/* 4.2 TjLaZer: 3x and 4x windows and the borderless full screen.
+			   The picture is kept at 336x240 and enlarged while drawing. */
+			if( STRETCH_HIEND == g_Screen.nStretchMode )
+			{
+				/* HiEnd makes a 672x480 picture, which is then enlarged */
+				hqlpbmi->bmiHeader.biWidth  =  ATARI_DOUBLE_VIS_WIDTH;
+				hqlpbmi->bmiHeader.biHeight = -ATARI_DOUBLE_HEIGHT;
+				Atari_DisplayScreen_ptr = Screen_GDI_Double_HiEnd;
+			}
+			else
+				Atari_DisplayScreen_ptr = Screen_GDI_Scaled;
+		}
+		else if( _IsFlagSet( g_Screen.ulState, SM_WRES_DOUBLE ) )
 		{
 			_SetFlag( g_Screen.ulState, SM_ATTR_STRETCHED );
 
@@ -1176,11 +1228,17 @@ SetupWindowedDisplay( void )
 				case STRETCH_HIEND:
 					Atari_DisplayScreen_ptr = Screen_GDI_Double_HiEnd;
 					break;
+				case STRETCH_TV:
+					/* 4.2 TjLaZer: 80's TV is drawn by the scaled renderer */
+					Atari_DisplayScreen_ptr = Screen_GDI_Scaled;
+					break;
 				case STRETCH_SCANLINES:
 					Atari_DisplayScreen_ptr = Screen_GDI_Double_Scanlines;
 					break;
 				case STRETCH_INTERPOLATION:
-					Atari_DisplayScreen_ptr = Screen_GDI_Double_Interpolation;
+					/* 4.2 TjLaZer: the scaled renderer's Smooth replaces the old
+					   colour-map interpolation, which gave a hatched picture */
+					Atari_DisplayScreen_ptr = Screen_GDI_Scaled;
 					break;
 				default:
 					Atari_DisplayScreen_ptr = Screen_GDI_Double;
@@ -1574,16 +1632,23 @@ BOOL
    TRUE if succeeded, otherwise FALSE */
 Screen_ToggleWindowed( void )
 {
+	ULONG ulNext = SM_WRES_DOUBLE;
+
+	/* 4.2 TjLaZer: the size is fixed while in the borderless full screen */
+	if( s_bBorderless )
+		return TRUE;
+
+	/* 336x240 -> 672x480 -> 1008x720 -> 1344x960 -> 336x240.
+	   The two big sizes exist for GDI only. */
 	if( _IsFlagSet( g_Screen.ulState, SM_WRES_DOUBLE ) )
-	{
-		_ClrFlag( g_Screen.ulState, SM_WRES_MASK );
-		_SetFlag( g_Screen.ulState, SM_WRES_NORMAL );
-	}
-	else
-	{
-		_ClrFlag( g_Screen.ulState, SM_WRES_MASK );
-		_SetFlag( g_Screen.ulState, SM_WRES_DOUBLE );
-	}
+		ulNext = _IsFlagSet( g_Screen.ulState, SM_OPTN_USE_GDI ) ? SM_WRES_TRIPLE : SM_WRES_NORMAL;
+	else if( _IsFlagSet( g_Screen.ulState, SM_WRES_TRIPLE ) )
+		ulNext = SM_WRES_QUAD;
+	else if( _IsFlagSet( g_Screen.ulState, SM_WRES_QUAD ) )
+		ulNext = SM_WRES_NORMAL;
+
+	_ClrFlag( g_Screen.ulState, SM_WRES_MASK );
+	_SetFlag( g_Screen.ulState, ulNext );
 	WriteRegDWORD( NULL, REG_SCREEN_STATE, g_Screen.ulState );
 	/* See CMainFrame::OnSize method */
 //	g_nTestVal = _GetRefreshRate() - 1;
@@ -1697,6 +1762,11 @@ Screen_InitialiseDisplay(
 
 	if( !s_Buffer.pMainScr || !s_Buffer.pWorkScr )
 		return FALSE;
+
+	/* 4.2 TjLaZer: the 3x and 4x windows are GDI only */
+	if( _IsFlagSet( g_Screen.ulState, SM_MODE_WIND ) &&
+		_IsFlagSet( g_Screen.ulState, SM_WRES_TRIPLE | SM_WRES_QUAD ) )
+		_SetFlag( g_Screen.ulState, SM_OPTN_USE_GDI );
 
 	if( !bForceInit && DD_IsObjectCreated() &&
 		s_ulScreenMode == g_Screen.ulState &&
@@ -3732,6 +3802,468 @@ Screen_DDraw_1024_Scanlines( void )
 } /* #OF# Screen_DDraw_Full_Blt_Scanlines */
 
 /*========================================================
+Function : Screen_GetWindowZoom
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: whole-number size of the window picture (1..4) */
+int
+/* #AS#
+   Zoom factor selected by the windowed-size flags */
+Screen_GetWindowZoom( void )
+{
+	if( _IsFlagSet( g_Screen.ulState, SM_WRES_QUAD ) )
+		return 4;
+	if( _IsFlagSet( g_Screen.ulState, SM_WRES_TRIPLE ) )
+		return 3;
+	if( _IsFlagSet( g_Screen.ulState, SM_WRES_DOUBLE ) )
+		return 2;
+	return 1;
+
+} /* #OF# Screen_GetWindowZoom */
+
+/*========================================================
+Function : ScaledGetZoom
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: zoom and position of the picture inside the view.
+   In a window the zoom comes from the size flags. In the borderless
+   full screen it is the biggest whole number that fits, centred. */
+static
+void
+/* #AS#
+   Nothing */
+ScaledGetZoom(
+	int *pnZoom,
+	int *pnX,
+	int *pnY
+)
+{
+	if( s_bBorderless && g_hViewWnd )
+	{
+		RECT rc;
+		int  nZoomX, nZoomY, nZoom;
+
+		GetClientRect( g_hViewWnd, &rc );
+		/* +8: a few missing pixels should not cost a whole step */
+		nZoomX = (rc.right  + 8) / ATARI_VIS_WIDTH;
+		nZoomY = (rc.bottom + 8) / Screen_HEIGHT;
+		nZoom  = nZoomX < nZoomY ? nZoomX : nZoomY;
+		if( nZoom > SCALED_MAX_ZOOM )
+			nZoom = SCALED_MAX_ZOOM;
+		if( nZoom < 1 )
+			nZoom = 1;
+
+		*pnZoom = nZoom;
+		*pnX = (rc.right  - ATARI_VIS_WIDTH * nZoom) / 2;
+		*pnY = (rc.bottom - Screen_HEIGHT   * nZoom) / 2;
+	}
+	else
+	{
+		*pnZoom = Screen_GetWindowZoom();
+		*pnX = 0;
+		*pnY = 0;
+	}
+} /* #OF# ScaledGetZoom */
+
+/*========================================================
+Function : ScaledDrawBars
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: paints the borders around the centred full-screen
+   picture black */
+static
+void
+/* #AS#
+   Nothing */
+ScaledDrawBars(
+	int nZoom,
+	int nX,
+	int nY
+)
+{
+	RECT rc;
+	int  nW = ATARI_VIS_WIDTH * nZoom;
+	int  nH = Screen_HEIGHT   * nZoom;
+
+	if( !g_hViewWnd )
+		return;
+	GetClientRect( g_hViewWnd, &rc );
+
+	if( nX > 0 )
+		PatBlt( g_Screen.hDC, 0, 0, nX, rc.bottom, BLACKNESS );
+	if( rc.right - (nX + nW) > 0 )
+		PatBlt( g_Screen.hDC, nX + nW, 0, rc.right - (nX + nW), rc.bottom, BLACKNESS );
+	if( nY > 0 )
+		PatBlt( g_Screen.hDC, 0, 0, rc.right, nY, BLACKNESS );
+	if( rc.bottom - (nY + nH) > 0 )
+		PatBlt( g_Screen.hDC, 0, nY + nH, rc.right, rc.bottom - (nY + nH), BLACKNESS );
+
+} /* #OF# ScaledDrawBars */
+
+/*========================================================
+Function : ScaledScanlines
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: scan lines for any zoom. Every Atari row is written
+   nZoom - 1 times as it is and once darkened (colour kept, brightness
+   halved), still 336 pixels wide and 8-bit. StretchDIBits then only
+   has to stretch sideways. */
+static
+BOOL
+/* #AS#
+   TRUE if the picture is ready in s_pScanBuf */
+ScaledScanlines(
+	int nZoom
+)
+{
+	UBYTE *pSrc = (UBYTE *)s_Buffer.pSource + ATARI_HORZ_CLIP;
+	UBYTE *pDst;
+	int    y, x, k;
+
+	if( !s_pScanBuf )
+		s_pScanBuf = (UBYTE *)malloc( ATARI_VIS_WIDTH * Screen_HEIGHT * SCALED_MAX_ZOOM );
+	if( !s_pScanBuf )
+		return FALSE;
+
+	pDst = s_pScanBuf;
+	for( y = 0; y < Screen_HEIGHT; y++ )
+	{
+		for( k = 0; k < nZoom - 1; k++ )
+		{
+			CopyMemory( pDst, pSrc, ATARI_VIS_WIDTH );
+			pDst += ATARI_VIS_WIDTH;
+		}
+		for( x = 0; x < ATARI_VIS_WIDTH; x++ )
+			pDst[ x ] = (UBYTE)((pSrc[ x ] & 0xf0) | ((pSrc[ x ] & 0x0f) >> 1));
+		pDst += ATARI_VIS_WIDTH;
+		pSrc += Screen_WIDTH;
+	}
+	return TRUE;
+
+} /* #OF# ScaledScanlines */
+
+/*========================================================
+Function : ScaledSoft
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: Smooth and 80's TV. Builds a 32-bit picture nZoom times
+   bigger in s_pSoftBuf.
+
+   Sideways, every output pixel is a weighted mix of two neighbouring
+   Atari pixels. Smooth: rows are repeated, and the last row of each
+   group is the average of this row and the next one. 80's TV: each
+   pixel is first blurred with its left and right neighbours, and the
+   last row of each group is drawn at half brightness as a scan line. */
+static
+BOOL
+/* #AS#
+   TRUE if the picture is ready in s_pSoftBuf */
+ScaledSoft(
+	int  nZoom,
+	BOOL bTV
+)
+{
+#define SOFT_AVG(a, b)	(((((a) ^ (b)) & 0xfefefefeUL) >> 1) + ((a) & (b)) + (((a) ^ (b)) & 0x01010101UL))
+	static ULONG aulLineA[ ATARI_VIS_WIDTH + 4 ];
+	static ULONG aulLineB[ ATARI_VIS_WIDTH + 4 ];
+	const ULONG *pulPal = (const ULONG *)s_lpbmi->bmiColors;	/* RGBQUAD is a ready 32-bit pixel */
+	UBYTE *pSrc = (UBYTE *)s_Buffer.pSource + ATARI_HORZ_CLIP - 1;	/* One pixel early: left neighbour */
+	ULONG *pulRow, *pulDst, *pulLine;
+	int    nRowLen = ATARI_VIS_WIDTH * nZoom;
+	int    anWeight[ SCALED_MAX_ZOOM ];
+	int    x, y, k;
+
+	if( !s_pSoftBuf )
+		s_pSoftBuf = (ULONG *)malloc( ATARI_VIS_WIDTH * SCALED_MAX_ZOOM * Screen_HEIGHT * SCALED_MAX_ZOOM * sizeof(ULONG) );
+	if( !s_pSoftBuf )
+		return FALSE;
+
+	for( k = 0; k < nZoom; k++ )
+		anWeight[ k ] = k * 128 / nZoom;
+
+	pulRow = s_pSoftBuf;
+	for( y = 0; y < Screen_HEIGHT; y++ )
+	{
+		/* This row as 32-bit colours; index 1 is the first visible pixel */
+		for( x = 0; x < ATARI_VIS_WIDTH + 3; x++ )
+			aulLineA[ x ] = pulPal[ pSrc[ x ] ];
+
+		pulLine = aulLineA;
+		if( bTV )
+		{
+			/* Blur: average of the two neighbours, averaged with the pixel */
+			for( x = 1; x < ATARI_VIS_WIDTH + 2; x++ )
+			{
+				ULONG ulSides = SOFT_AVG( aulLineA[ x - 1 ], aulLineA[ x + 1 ] );
+				aulLineB[ x ] = SOFT_AVG( ulSides, aulLineA[ x ] );
+			}
+			pulLine = aulLineB;
+		}
+		/* Stretch sideways with blending */
+		pulDst = pulRow;
+		for( x = 1; x <= ATARI_VIS_WIDTH; x++ )
+		{
+			ULONG ulP0 = pulLine[ x ];
+			ULONG ulP1 = pulLine[ x + 1 ];
+			int nB0 = (int)( ulP0        & 0xff), nB1 = (int)( ulP1        & 0xff);
+			int nG0 = (int)((ulP0 >> 8)  & 0xff), nG1 = (int)((ulP1 >> 8)  & 0xff);
+			int nR0 = (int)((ulP0 >> 16) & 0xff), nR1 = (int)((ulP1 >> 16) & 0xff);
+
+			*pulDst++ = ulP0 & 0x00ffffffUL;
+			for( k = 1; k < nZoom; k++ )
+			{
+				int nW = anWeight[ k ];
+				/* The products can be negative; divide the way an arithmetic shift does */
+				int nB = nB0 + (((nB1 - nB0) * nW + 128 * 256) >> 7) - 256;
+				int nG = nG0 + (((nG1 - nG0) * nW + 128 * 256) >> 7) - 256;
+				int nR = nR0 + (((nR1 - nR0) * nW + 128 * 256) >> 7) - 256;
+				*pulDst++ = (ULONG)nB | ((ULONG)nG << 8) | ((ULONG)nR << 16);
+			}
+		}
+		/* Repeat the row downwards */
+		pulDst = pulRow + nRowLen;
+		for( k = nZoom - 1; k > 0; k-- )
+		{
+			if( 1 == k && bTV )
+			{
+				/* Last row of the group: half brightness = dark scan line */
+				for( x = 0; x < nRowLen; x++ )
+					pulDst[ x ] = (pulRow[ x ] >> 1) & 0x007f7f7fUL;
+			}
+			else
+				CopyMemory( pulDst, pulRow, nRowLen * sizeof(ULONG) );
+			pulDst += nRowLen;
+		}
+		pulRow = pulDst;
+		pSrc  += Screen_WIDTH;
+	}
+	if( !bTV && nZoom > 1 )
+	{
+		/* Smooth only: soften the step between row groups. The last row of
+		   each group becomes the average of this group and the next one. */
+		ULONG *pulThis = s_pSoftBuf;
+		for( y = 0; y < Screen_HEIGHT - 1; y++ )
+		{
+			ULONG *pulNext = pulThis + nRowLen * nZoom;
+			ULONG *pulLast = pulNext - nRowLen;
+			for( x = 0; x < nRowLen; x++ )
+				pulLast[ x ] = SOFT_AVG( pulThis[ x ], pulNext[ x ] );
+			pulThis = pulNext;
+		}
+	}
+	ZeroMemory( &s_bmihSoft, sizeof(s_bmihSoft) );
+	s_bmihSoft.biSize        = sizeof(BITMAPINFOHEADER);
+	s_bmihSoft.biWidth       =  nRowLen;
+	s_bmihSoft.biHeight      = -(Screen_HEIGHT * nZoom);	/* Top-down */
+	s_bmihSoft.biPlanes      = 1;
+	s_bmihSoft.biBitCount    = 32;
+	s_bmihSoft.biCompression = BI_RGB;
+	return TRUE;
+#undef SOFT_AVG
+} /* #OF# ScaledSoft */
+
+/*========================================================
+Function : Screen_GDI_Scaled
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: draws the Atari screen in GDI mode at a whole-number
+   zoom. Used for the 3x and 4x windows, for the borderless full
+   screen, and for Smooth and 80's TV at 672x480. */
+static
+void
+/* #AS#
+   Nothing */
+Screen_GDI_Scaled( void )
+{
+	UBYTE *pSrc = (UBYTE *)s_Buffer.pSource + ATARI_HORZ_CLIP;
+	UBYTE *pDst = (UBYTE *)s_Buffer.pTarget;
+	LONG   lOldWidth  = s_lpbmi->bmiHeader.biWidth;
+	LONG   lOldHeight = s_lpbmi->bmiHeader.biHeight;
+	int    nZoom, nX, nY, nW, nH, y;
+	int    nMode = g_Screen.nStretchMode;
+	BOOL   bDone = FALSE;
+
+	if( g_Screen.pfOutput && !s_bBorderless &&
+		_IsFlagSet( g_Screen.ulState, SM_WRES_DOUBLE ) )
+	{
+		/* Video is being recorded at 672x480: the stream expects frames of
+		   that size, so let the original routine make and save them */
+		Screen_GDI_Double_Interpolation();
+		return;
+	}
+	/* Plain 336x240 copy of the visible part, as Screen_GDI does */
+	if( g_Screen.pfOutput )
+	{
+		/* Bottom-up for the video compressors */
+		pDst += ATARI_VIS_SCREEN_SIZE - ATARI_VIS_WIDTH;
+		for( y = 0; y < Screen_HEIGHT; y++ )
+		{
+			CopyMemory( pDst, pSrc, ATARI_VIS_WIDTH );
+			pSrc += Screen_WIDTH;
+			pDst -= ATARI_VIS_WIDTH;
+		}
+		/* Save the DIB to video output stream */
+		Video_SaveFrame( s_Buffer.pTarget, ATARI_VIS_SCREEN_SIZE, NULL, 0 );
+	}
+	else
+	{
+		for( y = 0; y < Screen_HEIGHT; y++ )
+		{
+			CopyMemory( pDst, pSrc, ATARI_VIS_WIDTH );
+			pSrc += Screen_WIDTH;
+			pDst += ATARI_VIS_WIDTH;
+		}
+	}
+	ScaledGetZoom( &nZoom, &nX, &nY );
+	nW = ATARI_VIS_WIDTH * nZoom;
+	nH = Screen_HEIGHT   * nZoom;
+
+	/* The bitmap header says 672x480 in the double-size mode; the data
+	   drawn here is 336x240, so say so for these calls */
+	s_lpbmi->bmiHeader.biWidth  =  ATARI_VIS_WIDTH;
+	s_lpbmi->bmiHeader.biHeight = -Screen_HEIGHT;
+
+	SetStretchBltMode( g_Screen.hDC, COLORONCOLOR );
+
+	/* No filters while recording video or at 1x */
+	if( !g_Screen.pfOutput && nZoom >= 2 )
+	{
+		if( STRETCH_SCANLINES == nMode )
+		{
+			if( ScaledScanlines( nZoom ) )
+			{
+				s_lpbmi->bmiHeader.biHeight = -nH;
+				StretchDIBits( g_Screen.hDC,
+							   nX, nY, nW, nH,
+							   0, 0, ATARI_VIS_WIDTH, nH,
+							   s_pScanBuf, s_lpbmi, DIB_RGB_COLORS, SRCCOPY );
+				bDone = TRUE;
+			}
+		}
+		else if( STRETCH_INTERPOLATION == nMode || STRETCH_TV == nMode )
+		{
+			if( ScaledSoft( nZoom, STRETCH_TV == nMode ) )
+			{
+				StretchDIBits( g_Screen.hDC,
+							   nX, nY, nW, nH,
+							   0, 0, nW, nH,
+							   s_pSoftBuf, (LPBITMAPINFO)&s_bmihSoft, DIB_RGB_COLORS, SRCCOPY );
+				bDone = TRUE;
+			}
+		}
+	}
+	if( !bDone )
+		/* Sharp pixels */
+		StretchDIBits( g_Screen.hDC,
+					   nX, nY, nW, nH,
+					   0, 0, ATARI_VIS_WIDTH, Screen_HEIGHT,
+					   s_Buffer.pTarget, s_lpbmi, DIB_RGB_COLORS, SRCCOPY );
+
+	s_lpbmi->bmiHeader.biWidth  = lOldWidth;
+	s_lpbmi->bmiHeader.biHeight = lOldHeight;
+
+	if( s_bBorderless )
+		ScaledDrawBars( nZoom, nX, nY );
+
+} /* #OF# Screen_GDI_Scaled */
+
+/*========================================================
+Function : Screen_IsBorderless
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer */
+BOOL
+/* #AS#
+   TRUE while the borderless full screen is active */
+Screen_IsBorderless( void )
+{
+	return s_bBorderless;
+
+} /* #OF# Screen_IsBorderless */
+
+/*========================================================
+Function : Screen_ToggleBorderless
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: full screen as a borderless window covering the
+   monitor. Replaces the DirectDraw exclusive mode, which no longer
+   works on Windows 10 and 11. The emulation thread must be stopped
+   by the caller while this runs. */
+BOOL
+/* #AS#
+   TRUE if succeeded, otherwise FALSE */
+Screen_ToggleBorderless( void )
+{
+	HWND hBar;
+	BOOL bResult;
+
+	if( !g_hMainWnd || !g_hViewWnd )
+		return FALSE;
+
+	hBar = GetDlgItem( g_hMainWnd, STATUS_BAR_ID );
+
+	if( !s_bBorderless )
+	{
+		/* Enter: GDI, base size 336x240 (the renderer does the zoom) */
+		s_ulSavedState = g_Screen.ulState;
+		_ClrFlag( g_Screen.ulState, SM_WRES_MASK );
+		_SetFlag( g_Screen.ulState, SM_WRES_NORMAL | SM_OPTN_USE_GDI );
+		s_bBorderless = TRUE;
+
+		bResult = Screen_InitialiseDisplay( TRUE );
+
+		/* Strip the frame: no caption, border or sizing edges */
+		s_lSavedStyle = GetWindowLong( g_hMainWnd, GWL_STYLE );
+		SetWindowLong( g_hMainWnd, GWL_STYLE, s_lSavedStyle & ~(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX) );
+		s_lSavedExStyle = GetWindowLong( g_hMainWnd, GWL_EXSTYLE );
+		SetWindowLong( g_hMainWnd, GWL_EXSTYLE, s_lSavedExStyle & ~(WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE) );
+		s_lSavedViewEx = GetWindowLong( g_hViewWnd, GWL_EXSTYLE );
+		SetWindowLong( g_hViewWnd, GWL_EXSTYLE, s_lSavedViewEx & ~WS_EX_CLIENTEDGE );
+
+		/* No menu, no status bar */
+		s_hSavedMenu = GetMenu( g_hMainWnd );
+		SetMenu( g_hMainWnd, NULL );
+		s_bSavedBarShown = FALSE;
+		if( hBar )
+		{
+			s_bSavedBarShown = IsWindowVisible( hBar );
+			ShowWindow( hBar, SW_HIDE );
+		}
+		SetWindowPos( g_hViewWnd, NULL, 0, 0, 0, 0,
+					  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER );
+		/* Cover the primary monitor */
+		SetWindowPos( g_hMainWnd, HWND_TOP, 0, 0,
+					  GetSystemMetrics( SM_CXSCREEN ), GetSystemMetrics( SM_CYSCREEN ),
+					  SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOSENDCHANGING );
+	}
+	else
+	{
+		/* Leave: put everything back the way it was */
+		SetWindowLong( g_hViewWnd, GWL_EXSTYLE, s_lSavedViewEx );
+		SetWindowPos( g_hViewWnd, NULL, 0, 0, 0, 0,
+					  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER );
+		if( hBar && s_bSavedBarShown )
+			ShowWindow( hBar, SW_SHOW );
+		SetMenu( g_hMainWnd, s_hSavedMenu );
+		SetWindowLong( g_hMainWnd, GWL_EXSTYLE, s_lSavedExStyle );
+		SetWindowLong( g_hMainWnd, GWL_STYLE, s_lSavedStyle );
+
+		s_bBorderless = FALSE;
+		g_Screen.ulState = s_ulSavedState;
+
+		SetWindowPos( g_hMainWnd, NULL, 0, 0, 0, 0,
+					  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOSENDCHANGING );
+		/* Re-initialising sizes the window again */
+		bResult = Screen_InitialiseDisplay( TRUE );
+	}
+	/* Force screen refreshing */
+	g_nTestVal = _GetRefreshRate() - 1;
+
+	return bResult;
+
+} /* #OF# Screen_ToggleBorderless */
+
+/*========================================================
 Function : Screen_GDI_Double
 =========================================================*/
 /* #FN#
@@ -4200,6 +4732,22 @@ Screen_GDI_Double_HiEnd( void )
 
 	hq2x_32(hqSource, hqTarget, ATARI_VIS_WIDTH, Screen_HEIGHT);
 
+	if( s_bBorderless || _IsFlagSet( g_Screen.ulState, SM_WRES_TRIPLE | SM_WRES_QUAD ) )
+	{
+		/* 4.2 TjLaZer: enlarge the 672x480 HiEnd picture to the 3x / 4x
+		   window or to the full screen */
+		int nZoom, nX, nY;
+		ScaledGetZoom( &nZoom, &nX, &nY );
+
+		SetStretchBltMode( g_Screen.hDC, COLORONCOLOR );
+		StretchDIBits( g_Screen.hDC,
+					   nX, nY, ATARI_VIS_WIDTH * nZoom, Screen_HEIGHT * nZoom,
+					   0, 0, ATARI_DOUBLE_VIS_WIDTH, ATARI_DOUBLE_HEIGHT,
+					   hqTarget, hqlpbmi, DIB_RGB_COLORS, SRCCOPY );
+		if( s_bBorderless )
+			ScaledDrawBars( nZoom, nX, nY );
+		return;
+	}
 	StretchDIBits( g_Screen.hDC,
 				   0, 0, ATARI_DOUBLE_VIS_WIDTH, ATARI_DOUBLE_HEIGHT,
 				   0, 0, ATARI_DOUBLE_VIS_WIDTH, ATARI_DOUBLE_HEIGHT,

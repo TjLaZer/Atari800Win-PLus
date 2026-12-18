@@ -90,6 +90,8 @@ protected:
 	afx_msg void OnMode1024x768();
 	afx_msg void On336x240Windowed();
 	afx_msg void On672x480Windowed();
+	afx_msg void On1008x720Windowed();
+	afx_msg void On1344x960Windowed();
 	afx_msg void OnSelchangeCombo();
 	afx_msg void OnSelchangeStretchMode();
 	afx_msg void OnUseGDI();

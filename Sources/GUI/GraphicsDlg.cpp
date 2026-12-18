@@ -38,7 +38,10 @@ static CGraphicsDlg::GfxModeInfo_t s_aGfxModeInfo[] =
 	{ IDC_GRAPHICS_800X600,         MODE_800_600,  SM_FRES_800_600,  IDI_FULL_OVERSCAN, "800x600",  "800x600x256 DDraw",  TRUE  },
 	{ IDC_GRAPHICS_1024X768,        MODE_1024_768, SM_FRES_1024_768, IDI_FULL_OVERSCAN, "1024x768", "1024x768x256 DDraw", TRUE  },
 	{ IDC_GRAPHICS_336X240WINDOWED, 0,             SM_WRES_NORMAL,   IDI_FULL_OVERSCAN, "normal",   "336x240 Windowed",   FALSE },
-	{ IDC_GRAPHICS_672X480WINDOWED, 0,             SM_WRES_DOUBLE,   IDI_FULL_OVERSCAN, "double",   "672x480 Windowed",   FALSE }
+	{ IDC_GRAPHICS_672X480WINDOWED, 0,             SM_WRES_DOUBLE,   IDI_FULL_OVERSCAN, "double",   "672x480 Windowed",   FALSE },
+	/* 4.2 TjLaZer */
+	{ IDC_GRAPHICS_1008X720WINDOWED, 0,            SM_WRES_TRIPLE,   IDI_FULL_OVERSCAN, "triple",   "1008x720 Windowed",  FALSE },
+	{ IDC_GRAPHICS_1344X960WINDOWED, 0,            SM_WRES_QUAD,     IDI_FULL_OVERSCAN, "quad",     "1344x960 Windowed",  FALSE }
 };
 
 static const int s_nGfxModeInfoNo = sizeof(s_aGfxModeInfo)/sizeof(s_aGfxModeInfo[0]);
@@ -62,6 +65,8 @@ BEGIN_MESSAGE_MAP(CGraphicsDlg, CCommonDlg)
 	ON_BN_CLICKED(IDC_GRAPHICS_1024X768, OnMode1024x768)
 	ON_BN_CLICKED(IDC_GRAPHICS_336X240WINDOWED, On336x240Windowed)
 	ON_BN_CLICKED(IDC_GRAPHICS_672X480WINDOWED, On672x480Windowed)
+	ON_BN_CLICKED(IDC_GRAPHICS_1008X720WINDOWED, On1008x720Windowed)
+	ON_BN_CLICKED(IDC_GRAPHICS_1344X960WINDOWED, On1344x960Windowed)
 	ON_CBN_SELCHANGE(IDC_GRAPHICS_COMBO, OnSelchangeCombo)
 	ON_CBN_SELCHANGE(IDC_GRAPHICS_STRETCHMODE, OnSelchangeStretchMode)
 	ON_BN_CLICKED(IDC_GRAPHICS_USEGDI, OnUseGDI)
@@ -591,6 +596,42 @@ On672x480Windowed()
 } /* #OF# CGraphicsDlg::On672x480Windowed */
 
 /*========================================================
+Method   : CGraphicsDlg::On1008x720Windowed
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: sets GDI windowed mode 1008x720 (3x) */
+void
+/* #AS#
+   Nothing */
+CGraphicsDlg::
+On1008x720Windowed()
+{
+	_ClrFlag( m_ulScreenState, SM_WRES_MASK | SM_MODE_MASK );
+	_SetFlag( m_ulScreenState, SM_WRES_TRIPLE | SM_MODE_WIND );
+
+	SetDlgState( FALSE );
+
+} /* #OF# CGraphicsDlg::On1008x720Windowed */
+
+/*========================================================
+Method   : CGraphicsDlg::On1344x960Windowed
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: sets GDI windowed mode 1344x960 (4x) */
+void
+/* #AS#
+   Nothing */
+CGraphicsDlg::
+On1344x960Windowed()
+{
+	_ClrFlag( m_ulScreenState, SM_WRES_MASK | SM_MODE_MASK );
+	_SetFlag( m_ulScreenState, SM_WRES_QUAD | SM_MODE_WIND );
+
+	SetDlgState( FALSE );
+
+} /* #OF# CGraphicsDlg::On1344x960Windowed */
+
+/*========================================================
 Method   : CGraphicsDlg::OnSelchangeCombo
 =========================================================*/
 /* #FN#
@@ -639,6 +680,12 @@ OnSelchangeCombo()
 			break;
 		case 10:
 			On672x480Windowed();
+			break;
+		case 11:
+			On1008x720Windowed();
+			break;
+		case 12:
+			On1344x960Windowed();
 			break;
 
 		default:

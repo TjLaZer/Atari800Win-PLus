@@ -242,6 +242,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_VIEW_STRETCHMODE_INTERPOLATION, OnViewStretchModeInterpolation)
 	ON_COMMAND(ID_VIEW_STRETCHMODE_SCANLINES, OnViewStretchModeScanlines)
 	ON_COMMAND(ID_VIEW_STRETCHMODE_HIEND, OnViewStretchModeHiEnd)
+	ON_COMMAND(ID_VIEW_STRETCHMODE_TV, OnViewStretchModeTV)
 	ON_COMMAND(ID_VIEW_SHOW_DISKACTIVITY, OnViewShowDiskActivity)
 	ON_COMMAND(ID_VIEW_SHOW_SECTORCOUNTER, OnViewShowSectorCounter)
 	ON_COMMAND(ID_VIEW_SHOW_STATEINDICATORS, OnViewShowStateIndicators)
@@ -355,6 +356,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_STRETCHMODE_INTERPOLATION, OnUpdateViewStretchMode)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_STRETCHMODE_SCANLINES, OnUpdateViewStretchMode)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_STRETCHMODE_HIEND, OnUpdateViewStretchMode)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_STRETCHMODE_TV, OnUpdateViewStretchMode)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_ARTIFACTING_BLUEBROWN1, OnUpdateViewArtifacting)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_ARTIFACTING_BLUEBROWN2, OnUpdateViewArtifacting)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_ARTIFACTING_GTIA, OnUpdateViewArtifacting)
@@ -2497,6 +2499,25 @@ OnViewToggleModes()
 {
 	if( StreamWarning( IDS_WARN_RECORD_DISPLAY, SRW_VIDEO_STREAM ) )
 	{
+		/* 4.2 TjLaZer: full screen is a borderless window covering the
+		   monitor. The DirectDraw exclusive mode below fails on Windows
+		   10 and 11; it is only used to get back out of it, if a saved
+		   setting ever starts the emulator that way. */
+		if( !_IsFlagSet( g_Screen.ulState, SM_MODE_FULL ) && g_hMainWnd )
+		{
+			StopThread();
+			if( !Screen_ToggleBorderless() )
+				Screen_SetSafeDisplay( TRUE );
+			if ( _IsFlagSet( g_Misc.ulState, MS_THREADED_EMULATION) ) {
+				StartThread();
+				if ( !EmuThread ) {
+					_ClrFlag( g_Misc.ulState, MS_THREADED_EMULATION );
+					ThreadState = FALSE;
+				}
+			}
+			UpdateStatus( _IsFlagSet( g_ulAtariState, ATARI_PAUSED ) );
+			return;
+		}
 		if ( _IsFlagSet( g_Screen.ulState, SM_MODE_WIND) ) {
 			StopThread();
 			if( !Screen_ToggleModes() ) {
@@ -2694,6 +2715,23 @@ OnViewStretchModeHiEnd()
 		StretchModeChanged( STRETCH_HIEND );
 	}
 } /* #OF# CMainFrame::OnViewStretchModeHiEnd */
+
+/*========================================================
+Method   : CMainFrame::OnViewStretchModeTV
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: turn the fuzzy 80's TV mode on */
+void
+/* #AS#
+   Nothing */
+CMainFrame::
+OnViewStretchModeTV()
+{
+	if( StreamWarning( IDS_WARN_RECORD_DISPLAY, SRW_VIDEO_STREAM ) )
+	{
+		StretchModeChanged( STRETCH_TV );
+	}
+} /* #OF# CMainFrame::OnViewStretchModeTV */
 
 /*========================================================
 Method   : CMainFrame::OnViewArtifacting
@@ -4830,7 +4868,9 @@ OnMove(
 			RECT rc;
 			::GetClientRect( hViewWnd, &rc );
 			/* We must be sure that we are in the windowed mode */
-			if( rc.right == ATARI_VIS_WIDTH || rc.right == ATARI_DOUBLE_VIS_WIDTH )
+			if( !Screen_IsBorderless() &&
+				(rc.right == ATARI_VIS_WIDTH     || rc.right == ATARI_DOUBLE_VIS_WIDTH ||
+				 rc.right == ATARI_VIS_WIDTH * 3 || rc.right == ATARI_VIS_WIDTH * 4) )
 			{
 				GetWindowRect( &rc );
 
@@ -4907,6 +4947,14 @@ OnClose()
 				ResumeThread();
 				return;
 			}
+		}
+		/* 4.2 TjLaZer: leave the borderless full screen first, so that the
+		   window size and style saved for the next start are the normal ones */
+		if( Screen_IsBorderless() )
+		{
+			StopThread();
+			Screen_ToggleBorderless();
+			WriteRegDWORD( NULL, REG_SCREEN_STATE, g_Screen.ulState );
 		}
 		WriteRegDWORD( NULL, REG_START_XPOS, g_nStartX );
 		WriteRegDWORD( NULL, REG_START_YPOS, g_nStartY );
@@ -5405,7 +5453,7 @@ OnUpdateViewToggleModes(
 	CCmdUI *pCmdUI /* #IN# The CCmdUI object that handles the update */
 )
 {
-	pCmdUI->SetCheck( _IsFlagSet( g_Screen.ulState, SM_MODE_FULL ) );
+	pCmdUI->SetCheck( _IsFlagSet( g_Screen.ulState, SM_MODE_FULL ) || Screen_IsBorderless() );
 
 } /* #OF# CMainFrame::OnUpdateViewToggleModes */
 
@@ -5451,6 +5499,9 @@ OnUpdateViewStretchMode(
 			break;
 		case ID_VIEW_STRETCHMODE_HIEND:
 			pCmdUI->SetRadio( g_Screen.nStretchMode == 3);
+			break;
+		case ID_VIEW_STRETCHMODE_TV:
+			pCmdUI->SetRadio( g_Screen.nStretchMode == STRETCH_TV );
 			break;
 		default:
 			pCmdUI->SetRadio( 0 );

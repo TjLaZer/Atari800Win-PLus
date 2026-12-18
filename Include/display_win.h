@@ -46,7 +46,9 @@ extern "C" {
 
 #define SM_WRES_NORMAL				0x00000200	/* Windowed resolutions */
 #define SM_WRES_DOUBLE				0x00000400
-#define SM_WRES_MASK				0x00000600
+#define SM_WRES_TRIPLE				0x04000000	/* 4.2 TjLaZer: 1008x720, GDI only */
+#define SM_WRES_QUAD				0x02000000	/* 4.2 TjLaZer: 1344x960, GDI only */
+#define SM_WRES_MASK				0x06000600
 
 #define SM_MODE_WIND				0x00000800	/* DirectDraw or GDI windowed mode */
 #define SM_MODE_FULL				0x00001000	/* DirectDraw Full screen mode */
@@ -78,6 +80,7 @@ extern "C" {
 #define STRETCH_INTERPOLATION		1
 #define STRETCH_SCANLINES			2
 #define STRETCH_HIEND				3
+#define STRETCH_TV					4	/* 4.2 TjLaZer: fuzzy 80's TV */
 
 #define MEMORY_SYSTEM				0	/* Type of memory for offscreen surface */
 #define MEMORY_AGP					1
@@ -127,6 +130,10 @@ BOOL   Screen_UseSystemPalette( void );
 void   Screen_PrepareInterp   ( BOOL bForcePrep );
 void   Screen_FreeInterp      ( void );
 void   Screen_ShowMousePointer( BOOL bShow );
+/* 4.2 TjLaZer */
+BOOL   Screen_IsBorderless    ( void );
+BOOL   Screen_ToggleBorderless( void );
+int    Screen_GetWindowZoom   ( void );
 
 /* Internal state info */
 

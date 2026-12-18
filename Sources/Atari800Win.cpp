@@ -140,6 +140,20 @@ InitInstance()
 
 	g_hInstance = AfxGetInstanceHandle();
 
+	/* 4.2 TjLaZer: tell Windows (Vista and later) that we draw at real
+	   pixel size, so display scaling does not blur or resize the picture.
+	   Looked up by name because Windows XP does not have the function. */
+	{
+		HMODULE hUser32 = ::GetModuleHandle( "USER32.dll" );
+		if( hUser32 )
+		{
+			typedef BOOL (WINAPI *SetDPIAwareFn_t)( void );
+			SetDPIAwareFn_t pfnSetDPIAware = (SetDPIAwareFn_t)::GetProcAddress( hUser32, "SetProcessDPIAware" );
+			if( pfnSetDPIAware )
+				pfnSetDPIAware();
+		}
+	}
+
 	/* We must prepare a DOS-style command line */
 	g_argc = 1;
 	g_argv[ 0 ] = g_szCmdLine;

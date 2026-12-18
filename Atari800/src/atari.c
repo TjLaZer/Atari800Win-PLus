@@ -215,6 +215,17 @@ void Atari800_Coldstart(void)
 	/* note: POKEY and GTIA have no Reset pin */
 #ifdef __PLUS
 	HandleResetEvent();
+#ifndef _WX_
+	/* 4.2 TjLaZer: any cold start (menu, attaching a cartridge, loading a
+	   ROM for the 5200) gets a crashed and stopped Atari running again */
+	if ((g_ulAtariState & ATARI_CRASHED)
+	 && !(g_ulAtariState & (ATARI_UNINITIALIZED | ATARI_CLOSING))) {
+		g_ulAtariState = (g_ulAtariState & ~ATARI_CRASHED) | ATARI_RUNNING;
+		ANTIC_wsync_halt = 0;	/* turn on CPU */
+		g_nTestVal = 0;
+	}
+	CPU_cim_encountered = FALSE;
+#endif /* _WX_ */
 #endif
 	/* reset cartridge to power-up state */
 	CARTRIDGE_Start();

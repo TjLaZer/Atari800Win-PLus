@@ -86,6 +86,7 @@ Found input devs here				(0, ..., MAX_INPUT_DEVICES - 1)
 
 BOOL Input_Initialise         ( BOOL bInitDInput );
 void Input_Reset              ( void );
+void Input_RescanJoysticks( void );	/* 4.2 TjLaZer */
 void Input_Clear              ( void );
 BOOL Input_ReadJoystick       ( int nStickNum, BOOL bButton );
 void Input_UpdateJoystick     ( void );

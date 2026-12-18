@@ -491,6 +491,21 @@ WORD s_anKeysets[ NUM_KBJOY_DEVICES ][ NUM_KBJOY_KEYS ] =
 };
 
 static LPDIRECTINPUT        s_lpDInput = NULL;
+
+/* 4.2 TjLaZer: joystick hot-plug support.
+   DirectInput 8 is used when the system has it (looked up at run time, so
+   the program still starts where dinput8.dll is missing). Its object and
+   device interfaces have the same first methods as the old ones used here,
+   so the rest of this file works with either. */
+static const GUID s_IID_DInput8A       = { 0xBF798030, 0x483A, 0x4DA2, { 0xAA, 0x99, 0x5D, 0x64, 0xED, 0x36, 0x97, 0x00 } };
+static const GUID s_IID_DInputDevice8A = { 0x54D41080, 0xDC15, 0x4833, { 0xA4, 0x1B, 0x74, 0x8F, 0x73, 0xA3, 0x81, 0x79 } };
+static const GUID *s_pJoyDeviceIID = &IID_IDirectInputDevice2;	/* Interface asked from each joystick */
+
+static int s_nJoyTickCount = 0;	/* Frames since the last check for new devices */
+static int s_nJoyDevCount  = 0;	/* Number of input devices Windows reported last time */
+static int s_nJoyPending   = 0;	/* Countdown to the next rescan */
+
+static void JoyHotPlugTick( void );
 static LPDIRECTINPUTDEVICE2 s_alpDevFound[ MAX_INPUT_DEVICES ];
 static LPDIRECTINPUTDEVICE2 s_alpJoyPorts[ MAX_ATARI_JOYPORTS ] =
 {
@@ -760,7 +775,7 @@ InitJoystickInput(
 		return FALSE;
 	}
 	/* Add it to our list of devices */
-	hResult = IDirectInputDevice_QueryInterface( pdev, &IID_IDirectInputDevice2, (LPVOID *)&s_alpDevFound[ g_Input.nDevFoundNum ] );
+	hResult = IDirectInputDevice_QueryInterface( pdev, s_pJoyDeviceIID, (LPVOID *)&s_alpDevFound[ g_Input.nDevFoundNum ] );
 	if( FAILED(hResult) )
 	{
 		ServeDInputError( IDS_DIERR_ADDING_DEVICE, hResult, FALSE );
@@ -849,6 +864,120 @@ PickJoystick(
 } /* #OF# PickJoystick */
 
 /*========================================================
+Function : CreateDInputObject
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: creates the DirectInput object, DirectInput 8 if the
+   system has it, otherwise the old interface */
+static
+HRESULT
+/* #AS#
+   Result of the creation call */
+CreateDInputObject(
+	LPDIRECTINPUT *ppDInput
+)
+{
+	typedef HRESULT (WINAPI *DInput8Create_t)( HINSTANCE, DWORD, const GUID *, LPVOID *, LPUNKNOWN );
+	HMODULE hLib = LoadLibrary( "dinput8.dll" );
+
+	if( hLib )
+	{
+		DInput8Create_t pfnCreate = (DInput8Create_t)GetProcAddress( hLib, "DirectInput8Create" );
+		if( pfnCreate )
+		{
+			HRESULT hResult = pfnCreate( g_hInstance, 0x0800, &s_IID_DInput8A, (LPVOID *)ppDInput, NULL );
+			if( SUCCEEDED(hResult) )
+				s_pJoyDeviceIID = &s_IID_DInputDevice8A;
+			return hResult;
+		}
+	}
+	s_pJoyDeviceIID = &IID_IDirectInputDevice2;
+	return DirectInputCreate( g_hInstance, DIRECTINPUT_VERSION, ppDInput, NULL );
+
+} /* #OF# CreateDInputObject */
+
+/*========================================================
+Function : Input_RescanJoysticks
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: throws the joystick list away and builds it again,
+   exactly as at start-up. Finds a joystick that was plugged in while
+   the emulator was running. */
+void
+/* #AS#
+   Nothing */
+Input_RescanJoysticks( void )
+{
+	Input_Clear();
+	g_Input.nDevFoundNum = 0;
+	s_lpDInput = NULL;	/* Lets Input_Initialise enumerate again */
+
+	Input_Initialise( TRUE );
+
+} /* #OF# Input_RescanJoysticks */
+
+/*========================================================
+Function : JoyHotPlugTick
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: called once a frame while a port is set to a real
+   joystick that is not there. Every 30 calls it asks Windows how many
+   input devices exist. When that number changes, the joysticks are
+   rescanned about 1.5 seconds later and again about 5.5 seconds later
+   (a USB stick needs a moment before it can be opened). */
+static
+void
+/* #AS#
+   Nothing */
+JoyHotPlugTick( void )
+{
+	typedef struct { HANDLE hDevice; DWORD dwType; } RawDevEntry_t;
+	typedef UINT (WINAPI *GetRawList_t)( LPVOID, UINT *, UINT );
+	static GetRawList_t s_pfnGetRawList = NULL;
+	static BOOL         s_bLookedUp     = FALSE;
+
+	if( ++s_nJoyTickCount < 30 )
+		return;
+	s_nJoyTickCount = 0;
+
+	if( !s_bLookedUp )
+	{
+		/* Windows XP and later; looked up by name for older systems */
+		HMODULE hUser32 = GetModuleHandle( "USER32.dll" );
+		if( hUser32 )
+			s_pfnGetRawList = (GetRawList_t)GetProcAddress( hUser32, "GetRawInputDeviceList" );
+		s_bLookedUp = TRUE;
+	}
+	if( s_pfnGetRawList )
+	{
+		UINT uCount = 0;
+		s_pfnGetRawList( NULL, &uCount, sizeof(RawDevEntry_t) );
+
+		if( (int)uCount != s_nJoyDevCount )
+		{
+			/* Something was plugged in or removed: start the countdown */
+			s_nJoyDevCount = (int)uCount;
+			s_nJoyPending  = 10;
+		}
+		else if( s_nJoyPending > 0 )
+		{
+			--s_nJoyPending;
+			if( 8 == s_nJoyPending || 0 == s_nJoyPending )
+				Input_RescanJoysticks();
+		}
+	}
+	else
+	{
+		/* No way to ask: simply rescan every 6 checks (about 3 seconds) */
+		if( ++s_nJoyPending >= 6 )
+		{
+			s_nJoyPending = 0;
+			Input_RescanJoysticks();
+		}
+	}
+} /* #OF# JoyHotPlugTick */
+
+/*========================================================
 Function : Input_Initialise
 =========================================================*/
 /* #FN#
@@ -885,7 +1014,7 @@ Input_Initialise(
 
 			ZeroMemory( s_alpDevFound, sizeof(LPDIRECTINPUTDEVICE) * MAX_INPUT_DEVICES );
 			/* Create the DirectInput 5.0 interface object */
-			hResult = DirectInputCreate( g_hInstance, DIRECTINPUT_VERSION, &s_lpDInput, NULL );
+			hResult = CreateDInputObject( &s_lpDInput );
 			if( FAILED(hResult) )
 			{
 				if( hResult == DIERR_OLDDIRECTINPUTVERSION )
@@ -991,7 +1120,13 @@ Input_ReadJoystick(
 	HRESULT hResult;
 
 	if( nStickNum >= MAX_INPUT_DEVICES || !s_alpJoyPorts[ nStickNum ] )
+	{
+		/* 4.2 TjLaZer: a real joystick is selected but missing; look for it */
+		if( nStickNum < MAX_ATARI_JOYPORTS &&
+			g_Input.anDevSelected[ nStickNum ] >= 0 && g_Input.anDevSelected[ nStickNum ] < MAX_INPUT_DEVICES )
+			JoyHotPlugTick();
 		return INPUT_STICK_CENTRE;
+	}
 
 	/* Poll the joystick to read the current state */
 	IDirectInputDevice2_Poll( s_alpJoyPorts[ nStickNum ] );
@@ -1010,7 +1145,18 @@ Input_ReadJoystick(
 			/* return the fact that we did not read any data */
 			return FALSE;
 		}
-		ServeDInputError( IDS_DIERR_ACQUIRE, DIERR_NOTACQUIRED, FALSE );
+		/* 4.2 TjLaZer: the joystick was unplugged. This used to show an
+		   error box on every frame, which could only be ended from the
+		   Task Manager. Now: try to get the device back, look for a
+		   re-plugged one, and report the stick as centred. */
+		ReacquireInput( nStickNum );
+		JoyHotPlugTick();
+		if( nStickNum < MAX_ATARI_JOYPORTS )
+		{
+			s_anStick[ nStickNum ] = INPUT_STICK_CENTRE;
+			s_anTrig [ nStickNum ] = 1;
+		}
+		return FALSE;
 	}
 
 	if( Atari800_MACHINE_5200 == Atari800_machine_type )
@@ -1263,6 +1409,10 @@ Input_UpdateJoystick( void )
 			{
 				s_anStick[ i ] = INPUT_STICK_CENTRE;
 				s_anTrig [ i ] = 1;
+				/* 4.2 TjLaZer: a real joystick is selected for this port
+				   but it is not there; look for it now and then */
+				if( g_Input.anDevSelected[ i ] < MAX_INPUT_DEVICES )
+					JoyHotPlugTick();
 			}
 		}
 	}

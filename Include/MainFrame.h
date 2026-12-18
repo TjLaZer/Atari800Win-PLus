@@ -184,6 +184,7 @@ protected:
 	afx_msg void OnViewStretchModeInterpolation();
 	afx_msg void OnViewStretchModeScanlines();
 	afx_msg void OnViewStretchModeHiEnd();
+	afx_msg void OnViewStretchModeTV();
 	afx_msg void OnViewShowDiskActivity();
 	afx_msg void OnViewShowSectorCounter();
 	afx_msg void OnViewShowStateIndicators();

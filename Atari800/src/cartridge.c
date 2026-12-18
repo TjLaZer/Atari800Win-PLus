@@ -187,6 +187,117 @@ static void set_bank_80BF(int b)
 	}
 }
 
+/* ---- 4.2 TjLaZer: table-driven bank switching for the newer types ---- */
+
+#define EXT_BY_ADDR  0	/* bank value = low byte of the D5xx address accessed */
+#define EXT_BY_VALUE 1	/* bank value = byte written to D5xx */
+#define EXT_BY_STEP  2	/* any access to D5xx steps to the next bank */
+
+#define EXT_16K    1	/* 16K banks at $8000-$BFFF (otherwise 8K at $A000-$BFFF) */
+#define EXT_SIC    2	/* SIC! register: bit 5 = $8000 half on, bit 6 = $A000 half off, readable */
+#define EXT_STICKY 4	/* step mode: stays on the last step instead of wrapping */
+#define EXT_LOW8K  8	/* fixed 8K at $8000-$9FFF, no switching */
+
+typedef struct {
+	int type;	/* .car type number */
+	int kb;		/* image size */
+	int mode;	/* EXT_BY_... */
+	int mask;	/* bank number mask */
+	int dis;	/* bit(s) of the bank value that switch the cartridge off */
+	int flags;	/* EXT_... */
+	int steps;	/* number of steps for EXT_BY_STEP */
+	int start;	/* bank value at power-up */
+} ext_cart_t;
+
+static const ext_cart_t ext_carts[] = {
+	{ CARTRIDGE_TURBOSOFT_64,    64, EXT_BY_ADDR,  0x07, 0x10, 0,          0, 0 },
+	{ CARTRIDGE_TURBOSOFT_128,  128, EXT_BY_ADDR,  0x0f, 0x10, 0,          0, 0 },
+	{ CARTRIDGE_ULTRACART_32,    32, EXT_BY_STEP,  0x03, 0x04, 0,          5, 0 },
+	{ CARTRIDGE_LOW_BANK_8,       8, 3,            0x00, 0x00, EXT_LOW8K,  0, 0 },
+	{ CARTRIDGE_SIC_128,        128, EXT_BY_VALUE, 0x07, 0x00, EXT_SIC,    0, 0 },
+	{ CARTRIDGE_SIC_256,        256, EXT_BY_VALUE, 0x0f, 0x00, EXT_SIC,    0, 0 },
+	{ CARTRIDGE_SIC_512,        512, EXT_BY_VALUE, 0x1f, 0x00, EXT_SIC,    0, 0 },
+	{ CARTRIDGE_BLIZZARD_32,     32, EXT_BY_STEP,  0x03, 0x04, EXT_STICKY, 5, 0 },
+	{ CARTRIDGE_MEGAMAX_2048,  2048, EXT_BY_ADDR,  0x7f, 0x80, EXT_16K,    0, 0 },
+	{ CARTRIDGE_MEGA_2048,     2048, EXT_BY_VALUE, 0x7f, 0x80, EXT_16K,    0, 0 },
+	{ CARTRIDGE_ADAWLIAH_32,     32, EXT_BY_STEP,  0x03, 0x00, 0,          4, 0 },
+	{ CARTRIDGE_ADAWLIAH_64,     64, EXT_BY_STEP,  0x07, 0x00, 0,          8, 0 },
+	{ CARTRIDGE_ATMAX_NEW_1024,1024, EXT_BY_ADDR,  0x7f, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_8,         8, EXT_BY_ADDR,  0x00, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_16,       16, EXT_BY_ADDR,  0x01, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_32,       32, EXT_BY_ADDR,  0x03, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_64,       64, EXT_BY_ADDR,  0x07, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_128,     128, EXT_BY_ADDR,  0x0f, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_256,     256, EXT_BY_ADDR,  0x1f, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_512,     512, EXT_BY_ADDR,  0x3f, 0x80, 0,          0, 0 },
+	{ CARTRIDGE_JATARI_1024,   1024, EXT_BY_ADDR,  0x7f, 0x80, 0,          0, 0 },
+	{ 0, 0, 0, 0, 0, 0, 0, 0 }
+};
+
+static const ext_cart_t *ext_find(int type)
+{
+	const ext_cart_t *e;
+	for (e = ext_carts; e->type != 0; e++)
+		if (e->type == type)
+			return e;
+	return NULL;
+}
+
+int CARTRIDGE_ExtKb(int type)
+{
+	const ext_cart_t *e;
+	if (type == CARTRIDGE_MEGA_4096)
+		return 4096;
+	if (type == CARTRIDGE_DCART)
+		return 512;
+	e = ext_find(type);
+	return e != NULL ? e->kb : 0;
+}
+
+/* apply a bank value to a table-driven cartridge */
+static void ext_set_bank(const ext_cart_t *e, int v)
+{
+	if (v == bank)
+		return;
+	bank = v;
+	if (e->flags & EXT_SIC) {
+		if (v & 0x20) {
+			MEMORY_Cart809fEnable();
+			MEMORY_CopyROM(0x8000, 0x9fff, cart_image + (v & e->mask) * 0x4000);
+		}
+		else
+			MEMORY_Cart809fDisable();
+		if (v & 0x40)
+			MEMORY_CartA0bfDisable();
+		else {
+			MEMORY_CartA0bfEnable();
+			MEMORY_CopyROM(0xa000, 0xbfff, cart_image + (v & e->mask) * 0x4000 + 0x2000);
+		}
+		return;
+	}
+	if (v & e->dis) {
+		if (e->flags & EXT_16K)
+			MEMORY_Cart809fDisable();
+		MEMORY_CartA0bfDisable();
+		return;
+	}
+	if (e->flags & EXT_16K) {
+		MEMORY_Cart809fEnable();
+		MEMORY_CartA0bfEnable();
+		MEMORY_CopyROM(0x8000, 0xbfff, cart_image + (v & e->mask) * 0x4000);
+	}
+	else {
+		MEMORY_CartA0bfEnable();
+		MEMORY_CopyROM(0xa000, 0xbfff, cart_image + (v & e->mask) * 0x2000);
+	}
+}
+
+/* DCart: the page at $D500 mirrors $B500-$B5FF of the selected bank */
+static void dcart_copy_page(int b)
+{
+	memcpy(MEMORY_mem + 0xd500, cart_image + (b & 0x3f) * 0x2000 + 0x1500, 0x100);
+}
+
 static void set_bank_SDX_128(UWORD addr)
 {
 	if (addr & 8)
@@ -338,7 +449,25 @@ static void access_D5(int curr_cart_type,UWORD addr)
 	case CARTRIDGE_ATMAX_1024:
 		set_bank_A0BF(addr, 128);
 		break;
+	case CARTRIDGE_DCART:
+		/* address bits 0-5 = 8K bank, bit 7 = cartridge off, bit 6 unused */
+		set_bank_A0BF(addr & 0xbf, 128);
+		dcart_copy_page(addr);
+		break;
 	default:
+		{
+			const ext_cart_t *e = ext_find(curr_cart_type);
+			if (e == NULL)
+				break;
+			if (e->mode == EXT_BY_ADDR)
+				ext_set_bank(e, addr & 0xff);
+			else if (e->mode == EXT_BY_STEP) {
+				int next = bank + 1;
+				if (next >= e->steps)
+					next = (e->flags & EXT_STICKY) ? e->steps - 1 : 0;
+				ext_set_bank(e, next);
+			}
+		}
 		break;
 	}
 }
@@ -358,6 +487,11 @@ UBYTE CARTRIDGE_GetByte(UWORD addr)
 		return IDE_GetByte(addr);
 #endif
 	access_D5(CARTRIDGE_type, addr);
+	if (CARTRIDGE_type == CARTRIDGE_DCART)
+		return MEMORY_mem[addr];
+	if (CARTRIDGE_type >= CARTRIDGE_SIC_128 && CARTRIDGE_type <= CARTRIDGE_SIC_512
+	 && (addr & 0xe0) == 0)
+		return (UBYTE) bank;	/* SIC! register can be read back */
 	return 0xff;
 }
 
@@ -449,7 +583,31 @@ void CARTRIDGE_PutByte(UWORD addr, UBYTE byte)
 	case CARTRIDGE_SWXEGS_1024:
 		set_bank_809F(byte, 0xfe000);
 		break;
+	case CARTRIDGE_MEGA_4096:
+		/* Street Fighter II: only $D500-$D51F, the whole byte is the 16K
+		   bank number, $FF switches the cartridge off */
+		if ((addr & 0xe0) == 0 && byte != bank) {
+			if (byte == 0xff) {
+				MEMORY_Cart809fDisable();
+				MEMORY_CartA0bfDisable();
+			}
+			else {
+				MEMORY_Cart809fEnable();
+				MEMORY_CartA0bfEnable();
+				MEMORY_CopyROM(0x8000, 0xbfff, cart_image + byte * 0x4000);
+			}
+			bank = byte;
+		}
+		break;
 	default:
+		{
+			const ext_cart_t *e = ext_find(curr_cart_type);
+			if (e != NULL && e->mode == EXT_BY_VALUE) {
+				if (!(e->flags & EXT_SIC) || (addr & 0xe0) == 0)
+					ext_set_bank(e, byte);
+				break;
+			}
+		}
 		access_D5(CARTRIDGE_type, addr);
 		break;
 	}
@@ -616,9 +774,12 @@ int CARTRIDGE_Insert(const char *filename)
 			(header[5] << 16) |
 			(header[6] << 8) |
 			header[7];
-		if (type >= 1 && type <= CARTRIDGE_LAST_SUPPORTED) {
+		if ((type >= 1 && type <= CARTRIDGE_LAST_SUPPORTED) || CARTRIDGE_ExtKb(type) != 0) {
 			int checksum;
-			len = CARTRIDGE_kb[type] << 10;
+			if (type <= CARTRIDGE_LAST_SUPPORTED)
+				len = CARTRIDGE_kb[type] << 10;
+			else
+				len = CARTRIDGE_ExtKb(type) << 10;
 			/* alloc memory and read data */
 			cart_image = (UBYTE *) Util_malloc(len);
 			if (fread(cart_image, 1, len, fp) < len) {
@@ -696,9 +857,12 @@ int CARTRIDGE_Insert_Second(const char *filename)
 			(header[5] << 16) |
 			(header[6] << 8) |
 			header[7];
-		if (type >= 1 && type <= CARTRIDGE_LAST_SUPPORTED) {
+		if ((type >= 1 && type <= CARTRIDGE_LAST_SUPPORTED) || CARTRIDGE_ExtKb(type) != 0) {
 			int checksum;
-			len = CARTRIDGE_kb[type] << 10;
+			if (type <= CARTRIDGE_LAST_SUPPORTED)
+				len = CARTRIDGE_kb[type] << 10;
+			else
+				len = CARTRIDGE_ExtKb(type) << 10;
 			/* alloc memory and read data */
 			second_cart_image = (UBYTE *) Util_malloc(len);
 			if (fread(second_cart_image, 1, len, fp) < len) {
@@ -955,7 +1119,38 @@ static void CARTRIDGE_Start_Local(int curr_cart_type) {
 			MEMORY_CopyROM(0xa000, 0xbfff, cart_image + 0xfe000);
 			bank = 0x7f;
 			break;
+		case CARTRIDGE_MEGA_4096:
+			/* starts in 16K bank $FE */
+			MEMORY_Cart809fEnable();
+			MEMORY_CartA0bfEnable();
+			MEMORY_CopyROM(0x8000, 0xbfff, cart_image + 0xfe * 0x4000);
+			bank = 0xfe;
+			break;
+		case CARTRIDGE_DCART:
+			MEMORY_Cart809fDisable();
+			MEMORY_CartA0bfEnable();
+			MEMORY_CopyROM(0xa000, 0xbfff, cart_image);
+			dcart_copy_page(0);
+			bank = 0;
+			break;
 		default:
+			{
+				const ext_cart_t *e = ext_find(curr_cart_type);
+				if (e != NULL) {
+					MEMORY_Cart809fDisable();
+					MEMORY_CartA0bfDisable();
+					if (e->flags & EXT_LOW8K) {
+						MEMORY_Cart809fEnable();
+						MEMORY_CopyROM(0x8000, 0x9fff, cart_image);
+						bank = 0;
+					}
+					else {
+						bank = -1;	/* force the first switch */
+						ext_set_bank(e, e->start);
+					}
+					break;
+				}
+			}
 			MEMORY_Cart809fDisable();
 			if ((Atari800_machine_type == Atari800_MACHINE_OSA || Atari800_machine_type == Atari800_MACHINE_OSB)
 			 && (!Atari800_disable_basic || BINLOAD_loading_basic) && MEMORY_have_basic) {

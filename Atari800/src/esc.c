@@ -95,6 +95,16 @@ void ESC_Remove(UBYTE esc_code)
 
 void ESC_Run(UBYTE esc_code)
 {
+	/* 4.2 TjLaZer: SIO patch pass-through. The patch sits at $E459 as
+	   ESC, code, RTS. Some cartridges (disk-to-cart conversions, DCart)
+	   copy the OS to RAM and put their own address into the JMP that used
+	   to be there. The third byte is then no longer RTS: follow the
+	   cartridge's jump instead of doing the emulator's disk I/O. */
+	if (CPU_regPC - 2 == 0xe459 && esc_function[ESC_SIOV] != NULL
+	 && esc_address[ESC_SIOV] == 0xe459 && MEMORY_dGetByte(0xe45b) != 0x60) {
+		CPU_regPC = (UWORD) (esc_code | (MEMORY_dGetByte(0xe45b) << 8));
+		return;
+	}
 	if (esc_address[esc_code] == CPU_regPC - 2 && esc_function[esc_code] != NULL) {
 		esc_function[esc_code]();
 		return;

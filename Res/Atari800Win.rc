@@ -177,14 +177,14 @@ BEGIN
     PUSHBUTTON      "&Advanced...",IDC_SETTINGS_ADVSETTING,5,125,50,14
 END
 
-IDD_GRAPHICS DIALOGEX 0, 0, 195, 155
+IDD_GRAPHICS DIALOGEX 0, 0, 195, 175
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Graphics Options"
 FONT 8, "MS Sans Serif", 0, 0, 0x0
 BEGIN
-    DEFPUSHBUTTON   "&OK",IDC_GRAPHICS_OK,83,136,50,14
-    PUSHBUTTON      "Cancel",IDC_GRAPHICS_CANCEL,140,136,50,14
-    GROUPBOX        "&Display mode",IDC_STATIC,5,2,103,128
+    DEFPUSHBUTTON   "&OK",IDC_GRAPHICS_OK,83,156,50,14
+    PUSHBUTTON      "Cancel",IDC_GRAPHICS_CANCEL,140,156,50,14
+    GROUPBOX        "&Display mode",IDC_STATIC,5,2,103,148
     CONTROL         "320x200, clipped",IDC_GRAPHICS_320X200CLIP,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,10,12,85,10
     CONTROL         "320x240, partially clipped",IDC_GRAPHICS_320X240PARTCLIP,
                     "Button",BS_AUTORADIOBUTTON,10,22,93,10
@@ -200,6 +200,10 @@ BEGIN
                     "Button",BS_AUTORADIOBUTTON,10,106,83,10
     CONTROL         "672x480 in a window",IDC_GRAPHICS_672X480WINDOWED,
                     "Button",BS_AUTORADIOBUTTON,10,116,83,10
+    CONTROL         "1008x720 in a window",IDC_GRAPHICS_1008X720WINDOWED,
+                    "Button",BS_AUTORADIOBUTTON,10,126,87,10
+    CONTROL         "1344x960 in a window",IDC_GRAPHICS_1344X960WINDOWED,
+                    "Button",BS_AUTORADIOBUTTON,10,136,87,10
     GROUPBOX        "Screen coverage",IDC_GRAPHICS_ICON_LABEL,113,2,77,28,WS_GROUP
     CONTROL         "",IDC_GRAPHICS_ICONAREA,"Static",SS_SIMPLE,114,9,75,20
     ICON            IDI_FULL_OVERSCAN,IDC_GRAPHICS_ICON,143,11,20,20
@@ -213,7 +217,7 @@ BEGIN
     LTEXT           "",IDC_GRAPHICS_FULLSCREEN,156,107,32,8
     LTEXT           "Windowed:",IDC_GRAPHICS_WINDOWED_LABEL,118,117,35,8
     LTEXT           "",IDC_GRAPHICS_WINDOWED,156,117,32,8
-    PUSHBUTTON      "&Advanced...",IDC_GRAPHICS_ADVSETTING,5,136,50,14
+    PUSHBUTTON      "&Advanced...",IDC_GRAPHICS_ADVSETTING,5,156,50,14
 END
 
 IDD_DRIVE_SMALL DIALOGEX 0, 0, 174, 87
@@ -997,7 +1001,7 @@ BEGIN
     BEGIN
         LEFTMARGIN, 5
         RIGHTMARGIN, 190
-        BOTTOMMARGIN, 150
+        BOTTOMMARGIN, 170
     END
 
     IDD_DRIVE_SMALL, DIALOG
@@ -1445,6 +1449,7 @@ BEGIN
             MENUITEM "S&mooth",                     ID_VIEW_STRETCHMODE_INTERPOLATION
             MENUITEM "&Scan lines",                 ID_VIEW_STRETCHMODE_SCANLINES
             MENUITEM "&HiEnd",                      ID_VIEW_STRETCHMODE_HIEND
+            MENUITEM "80's &TV",                    ID_VIEW_STRETCHMODE_TV
         END
         POPUP "&Artifacting\tAlt+A"
         BEGIN
@@ -2174,6 +2179,8 @@ BEGIN
 0x6353, 0x6e61, 0x6c20, 0x6e69, 0x7365, "\000" 
     IDC_GRAPHICS_STRETCHMODE, 0x403, 6, 0
 0x6948, 0x6e45, 0x0064, 
+    IDC_GRAPHICS_STRETCHMODE, 0x403, 8, 0
+0x3038, 0x7327, 0x5420, 0x0056, 
     0
 END
 
@@ -2187,6 +2194,8 @@ BEGIN
 0x6353, 0x6e61, 0x6c20, 0x6e69, 0x7365, "\000" 
     IDC_GRAPHICS_STRETCHMODE, 0x403, 6, 0
 0x6948, 0x6e45, 0x0064, 
+    IDC_GRAPHICS_STRETCHMODE, 0x403, 8, 0
+0x3038, 0x7327, 0x5420, 0x0056, 
     0
 END
 
@@ -2588,7 +2597,7 @@ END
 
 STRINGTABLE 
 BEGIN
-    IDS_COPYRIGHT           "Atari800 © 1995-1998 David Firth\r\nAtari800 © 1998-2012 Atari800 development team\r\nAtari800Win © 1998-2000 Richard Lawrence\r\nAtari800Win PLus © 2000-2003 Tomasz Szymankowski\r\nAtari800Win PLus © 2004-2012 Marcin Lewandowski\r\nR: handler over TCP/IP © 2000 Daniel Noguerol\r\nHelp file, some routines © 2000-2003 Piotr Fusik\r\n\r\nAtari800 Win PLus uses the following libraries:\r\nlibpng - http://www.libpng.org\r\nzlib - http://zlib.net\r\nhqx filter - http://code.google.com/p/hqx/\r\nSDL - http://www.libsdl.org\r\n\r\nThis program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with this program; if not, write to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA."
+    IDS_COPYRIGHT           "Atari800 © 1995-1998 David Firth\r\nAtari800 © 1998-2012 Atari800 development team\r\nAtari800Win © 1998-2000 Richard Lawrence\r\nAtari800Win PLus © 2000-2003 Tomasz Szymankowski\r\nAtari800Win PLus © 2004-2012 Marcin Lewandowski\r\nAtari800Win PLus 4.2 patches © 2026 TjLaZer\r\nR: handler over TCP/IP © 2000 Daniel Noguerol\r\nHelp file, some routines © 2000-2003 Piotr Fusik\r\n\r\nAtari800 Win PLus uses the following libraries:\r\nlibpng - http://www.libpng.org\r\nzlib - http://zlib.net\r\nhqx filter - http://code.google.com/p/hqx/\r\nSDL - http://www.libsdl.org\r\n\r\nThis program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with this program; if not, write to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA."
     IDS_WEB_PAGE            "http://www.atari.org.pl/PLus/index_us.htm"
     IDS_PRG_NAME            "%s for Windows 9x/NT/2000/XP"
 END
@@ -2907,6 +2916,7 @@ BEGIN
     ID_VIEW_THREADED_EMULATION "Enable emualtion in second thread"
     ID_MISC_THREADED_EMULATION "Create separate thread to handle emulation"
     ID_VIEW_STRETCHMODE_HIEND "HiEnd stretching mode"
+    ID_VIEW_STRETCHMODE_TV  "Fuzzy picture like an 80's TV set"
 END
 
 #endif    // English (U.S.) resources

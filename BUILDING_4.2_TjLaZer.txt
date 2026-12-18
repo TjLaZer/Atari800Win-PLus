@@ -1,0 +1,78 @@
+ATARI800WIN PLUS 4.2 - TjLaZer 2026 SOURCE
+==========================================
+
+WHAT THIS IS
+  Jaskier's Atari800Win PLus source, branch "4.2" (last commit 17 Feb 2012,
+  github.com/Jaskier/Atari800Win-PLus), with the TjLaZer 2026 changes written
+  into the source. Every change is marked with a "4.2 TjLaZer" comment.
+  The changes are the features of the patched Atari800Win_Plus_4.2.exe,
+  re-implemented in C/C++ (the exe was patched at machine-code level).
+
+  The licence is the GNU GPL (gpl.txt). If you pass the exe on, pass this
+  source on with it.
+
+HOW TO BUILD
+  1. Visual Studio (2010 or later) with the C++ desktop workload AND the
+     "MFC" component. MFC is not installed by default in newer versions.
+  2. Open Build\Vs2010\Atari800WinPLus.sln. A newer Visual Studio offers to
+     upgrade/retarget the project: accept.
+  3. Choose the Release / Win32 configuration and build.
+  4. Put SDL.dll (in the Distribution folder) next to the built exe. This
+     branch's sound output needs it.
+  No files were added to the project, so the project files are unchanged.
+
+WHAT HAS AND HAS NOT BEEN CHECKED
+  This source has NOT been compiled with Visual Studio or run on Windows;
+  that could not be done where the changes were written. What was done:
+  - The changed C files (cartridge.c, esc.c, atari.c, display_win.c,
+    input_win.c, misc_win.c) compile without errors with a Windows
+    cross-compiler (clang, syntax and type check only, no MFC).
+  - The new cartridge code was run natively: all 23 new types load, and
+    20,000 random bank-switch accesses each gave no memory errors.
+  - The scan-line, Smooth and 80's TV routines were run natively at zoom
+    2 to 8 and match a reference model of the routines in the patched exe.
+  - The resource script compiles with a resource compiler (MFC identifiers
+    stubbed) and contains the new dialog buttons, menu item and strings.
+  - The C++ files (MainFrame.cpp, GraphicsDlg.cpp, JoystickDlg.cpp,
+    Atari800Win.cpp) need MFC and were checked by reading only.
+  Expect a few compiler errors on the first build, from these files or from
+  2012 code meeting a modern compiler. Send them back and they can be fixed.
+
+DIFFERENCES FROM THE PATCHED Atari800Win_Plus_4.2.exe
+  - Base: this is the 4.2 branch, so it also contains Jaskier's unreleased
+    work after 4.1: SDL sound output with volume control and the "Olivier"
+    colour palettes. The patched exe was 4.1 and had neither.
+  - Crash handling: this branch already had the three "When Atari crashes"
+    options in its code. Kept, with three additions: "No" is the default
+    button and the box comes to the front; CONT in the monitor without
+    moving the program counter stops instead of asking again for ever; any
+    cold start gets a crashed Atari running again.
+  - Leaving the emulator while in full screen first returns to the window,
+    so the next start is a normal window.
+  - Recording video at 672x480 with Smooth or 80's TV selected uses the
+    original smooth routine, so the recorded frames have the right size.
+  - First run may say that settings were cleared: this branch stores its
+    settings in a newer layout than 4.1.
+
+WHERE THE CHANGES ARE
+  Atari800/src/cartridge.c, .h   23 new .car types (table-driven engine,
+                                 Street Fighter II 4 MB, DCart)
+  Atari800/src/esc.c             SIO patch pass-through for cartridges with
+                                 their own disk routine
+  Atari800/src/atari.c           cold start clears the crashed state
+  Sources/Core/display_win.c     1008x720 and 1344x960 windows, window kept
+  Include/display_win.h          on screen, borderless full screen, zoom
+                                 renderer with Scan lines / Smooth / HiEnd /
+                                 80's TV at every size
+  Sources/Core/input_win.c       no error box when a joystick is unplugged,
+  Include/input_win.h            DirectInput 8, automatic re-detection
+  Sources/Core/misc_win.c        crash question box and monitor return
+  Sources/MainFrame.cpp, .h      full-screen command, 80's TV menu command,
+                                 window position saving, exit from full screen
+  Sources/GUI/GraphicsDlg.cpp,.h two new size buttons
+  Sources/GUI/JoystickDlg.cpp    joystick list rebuilt on OK
+  Sources/Atari800Win.cpp        DPI awareness at start-up
+  Res/Atari800Win.rc, resource.h dialog, menu, strings, About credit
+
+  TjLaZer_4.2_changes.diff is the complete list of changes against the
+  untouched 4.2 branch.

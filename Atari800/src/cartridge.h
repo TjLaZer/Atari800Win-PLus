@@ -50,7 +50,38 @@
 #define CARTRIDGE_SDX_128        43
 #define CARTRIDGE_LAST_SUPPORTED 43
 
-#define CARTRIDGE_MAX_SIZE	(1024 * 1024)
+/* 4.2 TjLaZer: newer cartridge types. These keep their real .car header
+   numbers and are only accepted from .car files (a raw image has no way
+   to say which of them it is), so the table above and the type dialog
+   are unchanged. */
+#define CARTRIDGE_TURBOSOFT_64   50
+#define CARTRIDGE_TURBOSOFT_128  51
+#define CARTRIDGE_ULTRACART_32   52
+#define CARTRIDGE_LOW_BANK_8     53
+#define CARTRIDGE_SIC_128        54
+#define CARTRIDGE_SIC_256        55
+#define CARTRIDGE_SIC_512        56
+#define CARTRIDGE_BLIZZARD_32    60
+#define CARTRIDGE_MEGAMAX_2048   61
+#define CARTRIDGE_MEGA_4096      63
+#define CARTRIDGE_MEGA_2048      64
+#define CARTRIDGE_ADAWLIAH_32    69
+#define CARTRIDGE_ADAWLIAH_64    70
+#define CARTRIDGE_ATMAX_NEW_1024 75
+#define CARTRIDGE_JATARI_8       104
+#define CARTRIDGE_JATARI_16      105
+#define CARTRIDGE_JATARI_32      106
+#define CARTRIDGE_JATARI_64      107
+#define CARTRIDGE_JATARI_128     108
+#define CARTRIDGE_JATARI_256     109
+#define CARTRIDGE_JATARI_512     110
+#define CARTRIDGE_JATARI_1024    111
+#define CARTRIDGE_DCART          112
+
+/* size in KB of one of the newer types, 0 if the type is not one of them */
+int CARTRIDGE_ExtKb(int type);
+
+#define CARTRIDGE_MAX_SIZE	(4 * 1024 * 1024)
 extern int CARTRIDGE_kb[CARTRIDGE_LAST_SUPPORTED + 1];
 extern int CARTRIDGE_type;
 extern int CARTRIDGE_second_type;

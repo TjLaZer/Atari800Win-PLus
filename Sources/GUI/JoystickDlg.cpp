@@ -603,7 +603,10 @@ OnOK()
 
 		WriteRegDWORD( NULL, REG_JOYSTICKS, g_Input.Joy.ulSelected );
 	}
-	Input_Initialise( bChanged );
+	/* 4.2 TjLaZer: always build the joystick list again here, so that a
+	   stick plugged in after start-up is found (was: only when the
+	   selection changed) */
+	Input_RescanJoysticks();
 
 	CCommonDlg::OnOK();
 

@@ -570,6 +570,9 @@ Atari_Exit(
 		
 		if ( _IsFlagSet( g_ulAtariState, ATARI_CRASHED ) )
 		{
+			/* 4.2 TjLaZer: remember where the CPU stopped */
+			UWORD uwCrashPC = CPU_regPC;
+
 			ANTIC_wsync_halt = 1; /* turn off CPU */
 			if ( _IsFlagSet( g_Misc.ulState, MS_MONITOR_ALWAYS) )
 			{
@@ -578,12 +581,20 @@ Atari_Exit(
 			else
 			{
 				if ( !_IsFlagSet( g_Misc.ulState, MS_MONITOR_NEVER) &&
-					IDYES == DisplayMessage( NULL, IDS_WARN_PANIC, 0, MB_ICONSTOP | MB_YESNO ) )
+					/* 4.2 TjLaZer: "No" is the default button, and the box is
+					   brought to the front so it cannot hide behind the window */
+					IDYES == DisplayMessage( NULL, IDS_WARN_PANIC, 0, MB_ICONSTOP | MB_YESNO | MB_DEFBUTTON2 | MB_SETFOREGROUND | MB_TOPMOST ) )
 				{
 					/* Launch the monitor */
 					bContinue = Misc_LaunchMonitor();
 				}
 			}
+			/* 4.2 TjLaZer: CONT in the monitor with the program counter
+			   still on the bad instruction would only crash again and ask
+			   again, for ever. Stop instead. If the user moved the program
+			   counter (or did a reset) in the monitor, carry on. */
+			if( bContinue && CPU_regPC == uwCrashPC && _IsFlagSet( g_ulAtariState, ATARI_CRASHED ) )
+				bContinue = FALSE;
 		}
 		else
 		{
