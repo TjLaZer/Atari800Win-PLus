@@ -204,9 +204,10 @@ never read by that code.
   window first; video recording at 672x480 with Smooth or 80's TV keeps the
   right frame size.
 - Built automatically on GitHub with Visual Studio 2022.
-- Confirmed: starts, runs games at full speed at 672x480, sound is clean.
-  Not yet confirmed: big windows, full screen, stretch modes at big sizes,
-  new cartridge types, joystick re-detection.
+- Confirmed: starts, runs games at full speed, sound is clean, all four
+  window sizes work, full screen works.
+  Not yet confirmed: stretch modes at big sizes, new cartridge types,
+  joystick re-detection.
 - Settings: stored in a newer layout than 4.1, so the first run may clear
   some of them.
 

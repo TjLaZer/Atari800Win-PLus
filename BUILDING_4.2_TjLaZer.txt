@@ -27,14 +27,14 @@ HOW TO BUILD
 WHAT HAS BEEN CHECKED
   - Builds without errors with Visual Studio 2022 (v143 toolset) on GitHub.
   - Run on Windows 11 by TjLaZer, 18 Dec 2026: starts, runs games at full
-    speed at 672x480, SDL sound is clean.
+    speed, SDL sound is clean, all four window sizes and the borderless
+    full screen work.
   - The new cartridge code was run on its own: all 23 new types load, and
     20,000 random bank-switch accesses each gave no memory errors.
   - The scan-line, Smooth and 80's TV routines were run on their own at zoom
     2 to 8 and match a model of the routines in the patched exe.
-  Not yet reported back from a real run: the 1008x720 and 1344x960 windows,
-  borderless full screen, stretch modes at the big sizes, the new cartridge
-  types inside the emulator, joystick re-detection.
+  Not yet reported back from a real run: stretch modes at the big sizes,
+  the new cartridge types inside the emulator, joystick re-detection.
 
 DIFFERENCES FROM THE PATCHED Atari800Win_Plus_4.2.exe
   - Base: this is the 4.2 branch, so it also contains Jaskier's unreleased
