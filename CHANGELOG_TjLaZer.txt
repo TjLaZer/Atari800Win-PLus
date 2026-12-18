@@ -209,9 +209,8 @@ never read by that code.
   the same.                                                    Confirmed
 - Built automatically on GitHub with Visual Studio 2022.
 - Confirmed: starts, runs games at full speed, sound is clean, all four
-  window sizes work, full screen works.
-  Not yet confirmed: stretch modes at big sizes, new cartridge types,
-  joystick re-detection.
+  window sizes work, full screen works, all stretch modes look right.
+  Not yet confirmed: new cartridge types, joystick re-detection.
 - Settings: stored in a newer layout than 4.1, so the first run may clear
   some of them.
 

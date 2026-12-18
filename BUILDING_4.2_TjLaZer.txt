@@ -34,8 +34,9 @@ WHAT HAS BEEN CHECKED
     20,000 random bank-switch accesses each gave no memory errors.
   - The scan-line, Smooth and 80's TV routines were run on their own at zoom
     2 to 8 and match a model of the routines in the patched exe.
-  Not yet reported back from a real run: stretch modes at the big sizes,
-  the new cartridge types inside the emulator, joystick re-detection.
+  Stretch modes were also checked and look right.
+  Not yet reported back from a real run: the new cartridge types inside
+  the emulator, joystick re-detection.
 
 DIFFERENCES FROM THE PATCHED Atari800Win_Plus_4.2.exe
   - Base: this is the 4.2 branch, so it also contains Jaskier's unreleased
