@@ -1,0 +1,232 @@
+ATARI800WIN PLUS 4.2 - PATCHED BUILD CHANGE LOG
+===============================================
+Patches by TjLaZer 2026
+Base program : Atari800Win PLus 4.1 (original Atari800Win.exe, unmodified copy kept)
+Latest build : 4.2 built from source (github.com/TjLaZer/Atari800Win-PLus, branch 4.2-tjlazer)
+Patched exe  : Atari800Win_Plus_4.2.exe (Plus24 with the version and About box changes)
+Log date     : 18 December 2026 (updated for the source build)
+
+Sections 1 to 8 describe the binary patches made to the original 4.1 exe;
+each patched build includes everything from the builds before it. Section 9
+describes the same features rebuilt in source code. "Confirmed" means you tested it and
+reported it working; "not yet confirmed" means it has not been reported back.
+
+
+1. WINDOW SIZES
+---------------
+- Added a 3x window mode, 1008x720 (build "3x").                      Confirmed
+- Added a 4x window mode, 1344x960 (build "4x").                      Confirmed
+- Both appear as new choices in the Graphics Options dialog.
+- The window-size toggle now cycles normal -> double -> 3x -> 4x.
+- Faster, more reliable switching between sizes; the large colour
+  lookup table is built once instead of on every switch
+  (build "4x_fast").
+
+
+2. FULL SCREEN AND WINDOW BEHAVIOUR (Plus5, Plus5b)
+---------------------------------------------------
+- Borderless full screen on View -> Full screen, replacing the
+  DirectDraw full screen that fails on Windows 11. Picture is scaled
+  by whole multiples and centred with black bars.                    Confirmed
+- Plus5b: fixed emulation pausing while in full screen.              Confirmed
+- DPI awareness, so Windows does not blur or rescale the window.
+- The window is moved back on screen if it would open off screen.
+- Size toggle is ignored while in full screen.
+- This replaced the earlier cnc-ddraw workaround, which is no longer
+  needed.
+
+
+3. STRETCH MODES (Plus6 to Plus12)
+----------------------------------
+- New "80's TV" stretch mode (soft, slightly blurred picture with
+  dimmed scan lines), added to the Graphics Options list.
+- Scan lines mode now works at 3x, 4x and full screen.         Not yet confirmed
+- Plus8: Smooth and 80's TV use a new built-in blending routine, so
+  they work at 3x, 4x and full screen.                               Confirmed
+- 80's TV also works at 672x480 (double size).                       Confirmed
+- Plus10: Smooth at 672x480 now uses the same blending routine, to
+  fix the hatched/garbled picture on dithered artwork.         Not yet confirmed
+- "80's TV" added to the View -> Stretching menu.              Not yet confirmed
+- HiEnd mode now works at 3x, 4x and full screen.                    Confirmed
+
+
+4. CARTRIDGE SUPPORT (Plus13 to Plus16)
+---------------------------------------
+New .car types. These are recognised from the .car header only; raw ROM
+images still offer the original type list. Flash writing is not emulated.
+
+- Plus13: type 63, Flash MegaCart 4 MB.
+  Tested with Street Fighter II.                                     Confirmed
+- Plus14: type 112, DCart 512 KB, including its always-readable
+  $D5xx page. Tested with Winter Games.                              Confirmed
+- Plus15: 21 more types through one shared bank-switching engine:
+     50, 51     Turbosoft 64 / 128 KB
+     52         Ultracart 32 KB
+     53         Low bank 8 KB
+     54, 55, 56 SIC! 128 / 256 / 512 KB
+     60         Blizzard 32 KB
+     61         MegaMax 2 MB
+     64         MegaCart 2 MB
+     69, 70     aDawliah 32 / 64 KB
+     75         Atarimax 1 MB flash (new style)
+     104-111    J(atari)Cart 8 KB to 1 MB
+  Checked in a CPU simulator against the reference atari800
+  behaviour; no real cartridge of these types tried yet.       Not yet confirmed
+- New types borrow an existing internal slot, so the emulator may show
+  them as "Atarimax 128 KB" or "MegaCart 1 MB". Cosmetic only.
+- Not added: The!Cart, SIC+, XE Multicart, Corina, Ram-Cart, 5200
+  Super Carts, 2 KB / 4 KB carts, extra OSS variants, AST, Atrax.
+
+Disk-routine pass-through (SIO patch fix):
+- Plus14: disk games converted to cartridge copy the OS to RAM and
+  redirect the disk routine to their own loader. The emulator's SIO
+  patch was swallowing those calls. Fixed for the DCart type.        Confirmed
+- Plus16: made general, for any cartridge or program that redirects
+  the disk routine (needed for Conan, Atarimax 1 MB).          Not yet confirmed
+
+
+5. JOYSTICK (Plus17 to Plus20)
+------------------------------
+- Plus17: unplugging a USB joystick while running no longer raises
+  an endless "DirectInput Error" box. The stick reads as centred
+  while it is missing.                                               Confirmed
+- Plus20: a joystick assigned to a port is found again automatically
+  when it is plugged back in while the emulator is running. This
+  also covers a stick that was not plugged in at start-up.           Confirmed
+    - The emulator watches the number of input devices Windows
+      reports. When that changes while an assigned joystick is
+      missing, it rescans about 1.5 seconds later and once more at
+      about 5.5 seconds.
+    - Plus19: joysticks are now opened through DirectInput 8
+      (dinput8.dll) instead of the old DirectInput 5 interface, with
+      a fallback to the old one if it cannot be loaded.
+    - Pressing OK in the joystick dialog always rescans devices and
+      reassigns the ports.
+- Plus18 and Plus19 were failed attempts at re-detection: the check
+  sat in a routine that stops being called once the port is empty,
+  so it switched itself off after the unplug. Plus20 moved it into
+  the per-frame joystick loop. Use Plus20, not 18 or 19.
+- Known limits: with two or more controllers, replugging may swap
+  their order (reselect them in the joystick dialog); fire may stay
+  "held" if the stick is unplugged while fire is pressed.
+
+
+6. ATARI CRASHES AND THE MONITOR (Plus21 to Plus24)
+---------------------------------------------------
+Before: whenever the emulated Atari hit an illegal instruction ("CIM
+encountered"), the emulator always opened its monitor console and froze
+the main window until you typed in the console. Windows reported it as
+"not responding". The "When Atari crashes" choices in the Misc menu were
+never read by that code.
+
+- Plus21: a crash no longer locks the emulator. Emulation stops and
+  the window stays usable.                             Confirmed on Plus22
+- Plus21: any cold start clears the stopped state, so you can carry
+  on without quitting.
+- Misc -> When Atari crashes now does what it says:
+    - Ask what to do (Plus22): shows the emulator's own "The Atari
+      computer has crashed... launch the monitor console?" box.
+      No (the default) stops emulation; Yes opens the monitor.
+    - Open monitor: opens the monitor straight away.
+    - Stop emulation: stops quietly with no box.
+- Leaving the monitor after a crash (Plus22 to Plus24):
+    - CONT returns to the emulator with emulation stopped, instead of
+      reopening the monitor on the same crashed instruction. If you
+      changed the program counter in the monitor, emulation continues.
+    - QUIT stops emulation and then sends the normal close request,
+      so you get the "do you want to quit" question and the emulator
+      closes on Yes.                                   Confirmed on Plus22
+      Plus24 adds: answering No leaves you in the emulator, stopped,
+      instead of going straight back to the monitor.   Not yet confirmed
+- 5200 mode with no cartridge: this was the same crash (a 5200 with
+  no cartridge runs into empty memory). It now stops instead of
+  locking, so there is no need to attach a ROM quickly.
+                                                       Not yet confirmed
+- The monitor opened by hand with F8 is unchanged; QUIT there closes
+  the emulator as it always did.
+- Plus23 was a short-lived variant where QUIT returned to the emulator
+  without closing it. Plus24 replaced it.
+- Known limits: while the monitor is open the main window is still
+  frozen (original design); closing the console window with its X
+  button ends the whole emulator, so leave the monitor with CONT or
+  QUIT.
+
+
+7. CARTRIDGE FILES LOOKED AT OR FIXED (not emulator changes)
+------------------------------------------------------------
+- Conan (maxflash): type 42, Atarimax 1 MB. Needed the Plus16
+  disk-routine fix, or SIO patch turned off.
+- Realm of Impossibility (maxflash): type 41. The loading buzz is the
+  converter's own disk-sound imitation, one tone burst per sector.
+  Left as is.
+- Tail of Beta Lyrae: raw 128 KB Atarimax image with no .car header.
+  Tail_of_Beta_Lyrae_fixed.car adds the header (type 41).      Not yet confirmed
+- Vertidash 5200: type 4, an Atari 5200 cartridge. Needs machine type
+  5200 and a 5200 BIOS ROM; not a fault in the file or the patches.
+- Tempest Elite: type 42. The title-screen buzz is a bug in the game
+  (it loads the sound chip from memory location $00 instead of zero).
+  Tempest_Elite_nobuzz.car fixes it with a one-byte change; verified
+  silent in the reference atari800 emulator.    Not yet confirmed in Atari800Win
+
+
+8. VERSION 4.2 AND ABOUT BOX
+----------------------------
+- Version changed from 4.1 to 4.2: title bar, About box title and
+  version line, and the exe's version details (Properties > Details).
+- About box credits list has a new line:
+  "Atari800Win PLus 4.2 patches (c) 2026 TjLaZer".
+- 4.2 is built on Plus24. Plus25 (a later joystick-scan experiment for
+  the Windows 7 stalls) is not included; those stalls also happen with
+  the original exe.
+- The Start-menu shortcut names made by the setup wizard still say 4.1,
+  so existing shortcuts keep working.
+- Not yet confirmed on a real machine.
+- patch42.py in the zip rebuilds the 4.2 exe from Plus24.
+
+
+9. 4.2 BUILT FROM SOURCE (18 December 2026)
+-------------------------------------------
+- Base: Jaskier's Atari800Win PLus source, branch "4.2" (his unreleased work
+  after 4.1, last commit 17 February 2012). The "Final 4.1" commit in that
+  repository is dated 6 January 2012, the build date of the original exe.
+- All features of the patched exe were written again as C/C++ changes:
+  window sizes, borderless full screen, DPI awareness, on-screen position,
+  stretch modes at every size, 80's TV, 23 cartridge types, disk-routine
+  pass-through, joystick unplug and re-detection, About credit.
+- Also in this build, from Jaskier's 4.2 branch: sound output through SDL
+  (SDL.dll must be next to the exe), a shorter Sound options dialog,
+  "Adjust external palette", and the OlivierN / OlivierP palettes.
+- Crash handling: the branch already had the three "When Atari crashes"
+  options. Kept, plus: "No" is the default answer and the box comes to the
+  front; CONT in the monitor without moving the program counter stops
+  instead of asking again; any cold start revives a crashed Atari.
+- New in the source build only: quitting while in full screen returns to a
+  window first; video recording at 672x480 with Smooth or 80's TV keeps the
+  right frame size.
+- Built automatically on GitHub with Visual Studio 2022.
+- Confirmed: starts, runs games at full speed at 672x480, sound is clean.
+  Not yet confirmed: big windows, full screen, stretch modes at big sizes,
+  new cartridge types, joystick re-detection.
+- Settings: stored in a newer layout than 4.1, so the first run may clear
+  some of them.
+
+
+10. BUILD LIST
+-------------
+3x, 4x, 4x_fast      window sizes and faster switching
+Plus5, Plus5b        borderless full screen, DPI, scan lines, positioning
+Plus6 - Plus12       80's TV, Smooth and HiEnd at all sizes, menu entry
+Plus13               cartridge type 63
+Plus14               cartridge type 112, disk-routine pass-through (DCart)
+Plus15               21 more cartridge types
+Plus16               disk-routine pass-through for everything
+Plus17               joystick unplug no longer errors
+Plus18, Plus19       joystick re-detection attempts (did not work; superseded)
+Plus20               joystick re-detection working, DirectInput 8, dialog rescan
+Plus21               Atari crash stops emulation instead of locking up
+Plus22               "Ask what to do" box; CONT in the crash monitor stops cleanly
+Plus23               QUIT returns without closing (superseded)
+Plus24               QUIT stops emulation, then closes the emulator
+Plus25               start-up joystick rescans removed (experiment, not in 4.2)
+4.2                  Plus24 + version 4.2 + TjLaZer credit in the About box (final)
+4.2 source           the same features in source code on Jaskier's 4.2 branch, built on GitHub

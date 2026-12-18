@@ -12,31 +12,29 @@ WHAT THIS IS
   source on with it.
 
 HOW TO BUILD
-  1. Visual Studio (2010 or later) with the C++ desktop workload AND the
-     "MFC" component. MFC is not installed by default in newer versions.
-  2. Open Build\Vs2010\Atari800WinPLus.sln. A newer Visual Studio offers to
-     upgrade/retarget the project: accept.
-  3. Choose the Release / Win32 configuration and build.
-  4. Put SDL.dll (in the Distribution folder) next to the built exe. This
-     branch's sound output needs it.
-  No files were added to the project, so the project files are unchanged.
+  On GitHub (no tools needed): every push to the 4.2-tjlazer branch is built
+  by .github/workflows/build.yml on a Windows machine. The program folder is
+  offered as a download on the run's page under Actions, and pushing a tag
+  that starts with "v" also publishes it under Releases.
 
-WHAT HAS AND HAS NOT BEEN CHECKED
-  This source has NOT been compiled with Visual Studio or run on Windows;
-  that could not be done where the changes were written. What was done:
-  - The changed C files (cartridge.c, esc.c, atari.c, display_win.c,
-    input_win.c, misc_win.c) compile without errors with a Windows
-    cross-compiler (clang, syntax and type check only, no MFC).
-  - The new cartridge code was run natively: all 23 new types load, and
+  On your own PC:
+  1. Visual Studio 2022 with the C++ desktop workload AND the "MFC"
+     component (not installed by default).
+  2. Open Build\Vs2010\Atari800WinPLus.sln and accept the upgrade prompt.
+  3. Build the Release / Win32 configuration. The exe is written to the
+     Distribution folder, next to SDL.dll and the other files it needs.
+
+WHAT HAS BEEN CHECKED
+  - Builds without errors with Visual Studio 2022 (v143 toolset) on GitHub.
+  - Run on Windows 11 by TjLaZer, 18 Dec 2026: starts, runs games at full
+    speed at 672x480, SDL sound is clean.
+  - The new cartridge code was run on its own: all 23 new types load, and
     20,000 random bank-switch accesses each gave no memory errors.
-  - The scan-line, Smooth and 80's TV routines were run natively at zoom
-    2 to 8 and match a reference model of the routines in the patched exe.
-  - The resource script compiles with a resource compiler (MFC identifiers
-    stubbed) and contains the new dialog buttons, menu item and strings.
-  - The C++ files (MainFrame.cpp, GraphicsDlg.cpp, JoystickDlg.cpp,
-    Atari800Win.cpp) need MFC and were checked by reading only.
-  Expect a few compiler errors on the first build, from these files or from
-  2012 code meeting a modern compiler. Send them back and they can be fixed.
+  - The scan-line, Smooth and 80's TV routines were run on their own at zoom
+    2 to 8 and match a model of the routines in the patched exe.
+  Not yet reported back from a real run: the 1008x720 and 1344x960 windows,
+  borderless full screen, stretch modes at the big sizes, the new cartridge
+  types inside the emulator, joystick re-detection.
 
 DIFFERENCES FROM THE PATCHED Atari800Win_Plus_4.2.exe
   - Base: this is the 4.2 branch, so it also contains Jaskier's unreleased
