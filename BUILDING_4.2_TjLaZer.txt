@@ -14,8 +14,9 @@ WHAT THIS IS
 HOW TO BUILD
   On GitHub (no tools needed): every push to the 4.2-tjlazer branch is built
   by .github/workflows/build.yml on a Windows machine. The program folder is
-  offered as a download on the run's page under Actions, and pushing a tag
-  that starts with "v" also publishes it under Releases.
+  offered as a download on the run's page under Actions. To publish it
+  under Releases, start the workflow by hand (Actions > Build > Run
+  workflow) and type a release tag.
 
   On your own PC:
   1. Visual Studio 2022 with the C++ desktop workload AND the "MFC"

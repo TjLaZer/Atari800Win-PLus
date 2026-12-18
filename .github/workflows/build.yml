@@ -3,8 +3,12 @@ name: Build Atari800Win PLus 4.2 TjLaZer
 on:
   push:
     branches: [ "4.2-tjlazer" ]
-    tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish a release with this tag (for example v4.2-tjlazer.1). Leave empty to only build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -48,12 +52,13 @@ jobs:
           name: Atari800WinPLus-4.2-TjLaZer
           path: out
 
-      - name: Publish release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish release (only when a release tag was given)
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zip = "Atari800WinPLus_${{ github.ref_name }}.zip"
+          $tag = "${{ inputs.release_tag }}"
+          $zip = "Atari800WinPLus_$tag.zip"
           Compress-Archive -Path out\* -DestinationPath $zip
-          gh release create "${{ github.ref_name }}" $zip --repo "${{ github.repository }}" --title "Atari800Win PLus 4.2 TjLaZer (${{ github.ref_name }})" --notes-file RELEASE_NOTES.md
+          gh release create $tag $zip --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Atari800Win PLus 4.2 TjLaZer ($tag)" --notes-file RELEASE_NOTES.md
