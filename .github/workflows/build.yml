@@ -29,14 +29,13 @@ jobs:
           name: build-log
           path: build.log
 
-      - name: Collect exe
+      - name: Collect the program folder
         shell: cmd
         run: |
-          mkdir out
-          for /r %%f in (Atari800Win*.exe) do copy "%%f" out\
-          copy Distribution\SDL.dll out\
+          xcopy /e /i /y Distribution out
           copy BUILDING_4.2_TjLaZer.txt out\
           copy gpl.txt out\
+          dir out
 
       - name: Upload exe
         uses: actions/upload-artifact@v4
