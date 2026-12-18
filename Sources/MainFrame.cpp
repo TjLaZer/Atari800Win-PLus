@@ -5986,14 +5986,11 @@ OnNcLButtonDown(
 
 		GetCursorPos( &pt );
 
-		GetWindowRect( rect );
-		rect.top    += GetSystemMetrics( SM_CYDLGFRAME );
-		rect.bottom  = rect.top + GetSystemMetrics( SM_CYCAPTION );
-		rect.right  -= GetSystemMetrics( SM_CXDLGFRAME ) + GetSystemMetrics( SM_CXSIZE );
-		rect.left    = rect.right - GetSystemMetrics( SM_CXSIZE );
-		rect.InflateRect( 1, 1, 1, 0 );
-
-		if( rect.PtInRect( pt ) )
+		/* 4.2 TjLaZer: was the mouse released on the button? This used to
+		   be worked out from the Windows XP caption metrics, which do not
+		   describe the buttons of Windows 10 and 11, so many clicks were
+		   ignored. Ask Windows which part of the frame is under the pointer. */
+		if( HTMAXBUTTON == ::SendMessage( m_hWnd, WM_NCHITTEST, 0, MAKELPARAM( pt.x, pt.y ) ) )
 		{
 			if( StreamWarning( IDS_WARN_RECORD_DISPLAY, SRW_VIDEO_STREAM ) )
 			{
