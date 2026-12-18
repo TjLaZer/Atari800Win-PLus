@@ -6,6 +6,7 @@ Atari800Win PLus 4.2 with the TjLaZer 2026 changes, built from source.
 - Window sizes 1008x720 and 1344x960, and a full screen that works on Windows 10 and 11
 - Stretch modes at every size, plus a fuzzy "80's TV" mode
 - 23 more cartridge (.car) types, including Street Fighter II and DCart (Winter Games)
+- The maximize button changes the window size on every click
 - A USB joystick can be unplugged and plugged back in while the emulator runs
 - "When Atari crashes" no longer locks the program up
 - From Jaskier's unreleased 4.2 work: SDL sound output and the Olivier palettes

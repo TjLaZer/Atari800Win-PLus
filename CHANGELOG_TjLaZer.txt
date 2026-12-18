@@ -203,6 +203,10 @@ never read by that code.
 - New in the source build only: quitting while in full screen returns to a
   window first; video recording at 672x480 with Smooth or 80's TV keeps the
   right frame size.
+- Maximize button (the square in the title bar): every click now changes
+  the window size. On Windows 10 and 11 many clicks used to be ignored;
+  the size now changes on press, and the system "maximize" command does
+  the same.                                                    Confirmed
 - Built automatically on GitHub with Visual Studio 2022.
 - Confirmed: starts, runs games at full speed, sound is clean, all four
   window sizes work, full screen works.
