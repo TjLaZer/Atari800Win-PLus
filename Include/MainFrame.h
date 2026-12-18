@@ -66,6 +66,7 @@ private:
 	void MouseDeviceChanged( int nMouseMode );
 	void ArrowKeysChanged  ( int nArrowsMode );
 	void StretchModeChanged( int nStretchMode );
+	void CycleWindowSize();	/* 4.2 TjLaZer */
 	void MemorySizeChanged ( int nRamSize );
 
 	void ConvertAtasciiToAscii( BOOL bA2PC );
@@ -318,6 +319,7 @@ protected:
 	afx_msg void OnMButtonDown(UINT nFlags, CPoint point);
 	afx_msg void OnMButtonDblClk(UINT nFlags, CPoint point);
 	afx_msg void OnNcMouseMove(UINT nHitTest, CPoint point);
+	afx_msg void OnSysCommand(UINT nID, LPARAM lParam);
 	afx_msg void OnNcLButtonDown(UINT nHitTest, CPoint point);
 	afx_msg void OnNcLButtonDblClk(UINT nHitTest, CPoint point);
 	//}}AFX_MSG

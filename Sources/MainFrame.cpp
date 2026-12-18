@@ -395,6 +395,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_MBUTTONDBLCLK()
 	ON_WM_NCMOUSEMOVE()
 	ON_WM_NCLBUTTONDOWN()
+	ON_WM_SYSCOMMAND()
 	ON_WM_NCLBUTTONDBLCLK()
 	//}}AFX_MSG_MAP
 	/* This message is not supported by ClassWizard */
@@ -5977,32 +5978,73 @@ OnNcLButtonDown(
 {
 	if( HTMAXBUTTON == nHitTest && _IsFlagSet( g_Screen.ulState, SM_MODE_WIND ) )
 	{
-		CRect rect;
-		POINT pt;
-
-		m_bPosChanging = FALSE;
-		Default(); /* Draw a pushed 'maximize' button */
-		m_bPosChanging = TRUE;
-
-		GetCursorPos( &pt );
-
-		/* 4.2 TjLaZer: was the mouse released on the button? This used to
-		   be worked out from the Windows XP caption metrics, which do not
-		   describe the buttons of Windows 10 and 11, so many clicks were
-		   ignored. Ask Windows which part of the frame is under the pointer. */
-		if( HTMAXBUTTON == ::SendMessage( m_hWnd, WM_NCHITTEST, 0, MAKELPARAM( pt.x, pt.y ) ) )
-		{
-			if( StreamWarning( IDS_WARN_RECORD_DISPLAY, SRW_VIDEO_STREAM ) )
-			{
-				if( !Screen_ToggleWindowed() )
-					Screen_SetSafeDisplay( TRUE );
-			}
-		}
+		/* 4.2 TjLaZer: change the window size as soon as the button is
+		   pressed. The old code let Windows track the click first and then
+		   guessed from Windows XP metrics whether the mouse was released on
+		   the button; on Windows 10 and 11 many clicks were lost that way. */
+		CycleWindowSize();
 		return;
 	}
 	CFrameWnd::OnNcLButtonDown( nHitTest, point );
 
 } /* #OF# CMainFrame::OnNcLButtonDown */
+
+/*========================================================
+Method   : CMainFrame::CycleWindowSize
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: steps to the next window size. Shared by the maximize
+   button and the system "maximize" command. */
+void
+/* #AS#
+   Nothing */
+CMainFrame::
+CycleWindowSize()
+{
+	static DWORD s_dwLastTick = 0;
+	DWORD dwNow = ::GetTickCount();
+
+	/* One click can arrive both as a button press and as a system
+	   command; take only the first of the two */
+	if( dwNow - s_dwLastTick < 200 )
+		return;
+	s_dwLastTick = dwNow;
+
+	if( StreamWarning( IDS_WARN_RECORD_DISPLAY, SRW_VIDEO_STREAM ) )
+	{
+		if( !Screen_ToggleWindowed() )
+			Screen_SetSafeDisplay( TRUE );
+	}
+} /* #OF# CMainFrame::CycleWindowSize */
+
+/*========================================================
+Method   : CMainFrame::OnSysCommand
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: Windows 11 can turn a click on the maximize button into
+   a "maximize" or "restore" command without sending the button press
+   to the program (Snap Layouts). The window has fixed sizes and cannot
+   really be maximized, so treat those commands as "next window size". */
+void
+/* #AS#
+   Nothing */
+CMainFrame::
+OnSysCommand(
+	UINT   nID,   /* #IN# The system command */
+	LPARAM lParam /* #IN# Cursor position or key */
+)
+{
+	UINT nCmd = nID & 0xFFF0;
+
+	if( _IsFlagSet( g_Screen.ulState, SM_MODE_WIND ) && !Screen_IsBorderless() && !IsIconic() &&
+		(SC_MAXIMIZE == nCmd || SC_RESTORE == nCmd) )
+	{
+		CycleWindowSize();
+		return;
+	}
+	CFrameWnd::OnSysCommand( nID, lParam );
+
+} /* #OF# CMainFrame::OnSysCommand */
 
 /*========================================================
 Method   : CMainFrame::OnNcLButtonDblClk
