@@ -85,6 +85,7 @@
       <AdditionalDependencies>zlib_d.lib;libpng_d.lib;vfw32.lib;winmm.lib;ddraw.lib;dsound.lib;dinput.lib;dxguid.lib;sdl.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ShowProgress>NotSet</ShowProgress>
       <OutputFile>..\..\Distribution\Atari800Win.exe</OutputFile>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
       <AdditionalLibraryDirectories>..\..\Lib;C:\Program Files (x86)\Microsoft DirectX SDK (June 2007)\Lib\x86;C:\Program Files\Microsoft DirectX SDK (June 2007)\Lib\x86;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
       <IgnoreSpecificDefaultLibraries>libcmt.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
@@ -121,6 +122,7 @@
     <Link>
       <AdditionalDependencies>zlib.lib;libpng.lib;vfw32.lib;winmm.lib;ddraw.lib;dsound.lib;dinput.lib;dxguid.lib;sdl.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>..\..\Distribution\Atari800Win.exe</OutputFile>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
       <AdditionalLibraryDirectories>..\..\Lib;C:\Program Files (x86)\Microsoft DirectX SDK (June 2007)\Lib\x86;C:\Program Files\Microsoft DirectX SDK (June 2007)\Lib\x86;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Windows</SubSystem>
