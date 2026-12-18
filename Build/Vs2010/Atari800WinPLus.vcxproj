@@ -67,7 +67,7 @@
     </Midl>
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>..\..\Res;..\..\Include;..\..\Atari800\src;C:\Program Files (x86)\Microsoft DirectX SDK (June 2007)\Include;C:\Program Files\Microsoft DirectX SDK (June 2007)\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\Res;..\..\Include;..\..\Atari800\src;..\..\Include\DirectX;..\..\Include\SDL;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_DEBUG;__PLUS;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -82,7 +82,7 @@
       <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>zlib_d.lib;libpng_d.lib;vfw32.lib;winmm.lib;ddraw.lib;dsound.lib;dinput.lib;dxguid.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>zlib_d.lib;libpng_d.lib;vfw32.lib;winmm.lib;ddraw.lib;dsound.lib;dinput.lib;dxguid.lib;sdl.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ShowProgress>NotSet</ShowProgress>
       <OutputFile>..\..\Distribution\Atari800Win.exe</OutputFile>
       <AdditionalLibraryDirectories>..\..\Lib;C:\Program Files (x86)\Microsoft DirectX SDK (June 2007)\Lib\x86;C:\Program Files\Microsoft DirectX SDK (June 2007)\Lib\x86;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -102,7 +102,7 @@
     <ClCompile>
       <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
-      <AdditionalIncludeDirectories>..\..\Res;..\..\Include;..\..\Atari800\src;C:\Program Files (x86)\Microsoft DirectX SDK (June 2007)\Include;C:\Program Files\Microsoft DirectX SDK (June 2007)\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\..\Res;..\..\Include;..\..\Atari800\src;..\..\Include\DirectX;..\..\Include\SDL;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;NDEBUG;__PLUS;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
       <MinimalRebuild>false</MinimalRebuild>
@@ -119,7 +119,7 @@
       <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>zlib.lib;libpng.lib;vfw32.lib;winmm.lib;ddraw.lib;dsound.lib;dinput.lib;dxguid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>zlib.lib;libpng.lib;vfw32.lib;winmm.lib;ddraw.lib;dsound.lib;dinput.lib;dxguid.lib;sdl.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>..\..\Distribution\Atari800Win.exe</OutputFile>
       <AdditionalLibraryDirectories>..\..\Lib;C:\Program Files (x86)\Microsoft DirectX SDK (June 2007)\Lib\x86;C:\Program Files\Microsoft DirectX SDK (June 2007)\Lib\x86;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <GenerateDebugInformation>true</GenerateDebugInformation>
