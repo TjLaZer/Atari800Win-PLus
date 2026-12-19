@@ -302,7 +302,7 @@ def build(outdir):
             toc.append('<li class="book">%s</li>' % html.escape(title))
     while level > 0: toc.append('</ul>'); level -= 1
     toc = '\n'.join(toc).replace('<li class="book">What&#x27;s new</li>\n<ul>',
-        '<li class="book">What&#x27;s new</li>\n<ul>\n<li><a href="#WHATS_NEW_42_TJLAZER">In version 4.2 TjLaZer edition</a></li>', 1).split('\n')
+        '<li class="book">What&#x27;s new</li>\n<ul>\n<li><a href="#WHATS_NEW_42">In version 4.2</a></li>', 1).split('\n')
     body.insert(0, WHATSNEW)
     ctxjs = ','.join('%d:"%s"' % (k, v) for k, v in sorted(ctx.items()))
     page = TEMPLATE.replace('%TOC%', '\n'.join(toc)).replace('%BODY%', '\n\n'.join(body)).replace('%CTX%', ctxjs)
@@ -312,9 +312,9 @@ def build(outdir):
     if o.missing: print('missing pictures:', sorted(o.missing))
     if o.badlinks: print('links without a topic:', sorted(o.badlinks)[:20], len(o.badlinks))
 
-WHATSNEW = '''<section class="topic" id="WHATS_NEW_42_TJLAZER">
-<h2>What's new in version 4.2 TjLaZer edition (2026)</h2>
-<p>This topic was written for the 4.2 TjLaZer edition. The rest of this help is the original text for version 4.1, so where the two disagree, this topic is right.</p>
+WHATSNEW = '''<section class="topic" id="WHATS_NEW_42">
+<h2>What's new in version 4.2</h2>
+<p>This topic was written for version 4.2. The rest of this help is the original text for version 4.1, so where the two disagree, this topic is right.</p>
 <p><i><b>Display</b></i></p>
 <ul>
 <li>Two more window sizes: 1008x720 and 1344x960. Double-click the title bar or click the maximize button to step through the four sizes, or choose one in <b>View/Graphics options</b>.</li>
@@ -379,7 +379,7 @@ a{color:#0b57d0;text-decoration:none}a:hover{text-decoration:underline}
 <p class="note">Tip: press Ctrl+F to search the whole help.</p>
 </nav>
 <main>
-<p class="note">Atari800Win PLus Help &copy; 2000-2003 Piotr Fusik, Tomasz Szymankowski. This page was converted in 2026 from the original Windows Help file, which Windows 10 and 11 can no longer open. It describes version 4.1; what is new in the 4.2 TjLaZer edition is in README and CHANGELOG_TjLaZer.txt.</p>
+<p class="note">Atari800Win PLus Help &copy; 2000-2003 Piotr Fusik, Tomasz Szymankowski. This page was converted in 2026 from the original Windows Help file, which Windows 10 and 11 can no longer open. It describes version 4.1; what changed since is in the topic <a href="#WHATS_NEW_42">What is new in version 4.2</a>.</p>
 %BODY%
 </main>
 <script>
