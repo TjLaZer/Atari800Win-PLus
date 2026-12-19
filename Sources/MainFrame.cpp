@@ -4462,6 +4462,28 @@ OnContextHelp()
 } /* #OF# CMainFrame::OnContextHelp */
 
 /*========================================================
+Method   : CMainFrame::WinHelp
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: MFC sends the help requests of menu commands (Help
+   Topics, F1) to the main window, not to the application object.
+   Pass them on to the application's WinHelp, which shows the HTML
+   help; the default here would try to start the WinHelp viewer that
+   Windows 10 and 11 no longer have ("Failed to launch help"). */
+void
+/* #AS#
+   Nothing */
+CMainFrame::
+WinHelp(
+	DWORD_PTR dwData, /* #IN# Help context number */
+	UINT      nCmd    /* #IN# Kind of help request */
+)
+{
+	AfxGetApp()->WinHelp( dwData, nCmd );
+
+} /* #OF# CMainFrame::WinHelp */
+
+/*========================================================
 Method   : CMainFrame::OnHelpFinder
 =========================================================*/
 /* #FN#
