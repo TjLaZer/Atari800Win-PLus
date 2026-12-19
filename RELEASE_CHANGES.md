@@ -2,6 +2,12 @@
      the release being published at the top of its notes on GitHub.
      Heading = "## " + the release tag, exactly. -->
 
+## v4.2-tjlazer.6
+**Changes since v4.2-tjlazer.5**
+- Mouse capture (F12): the Windows pointer is no longer shown over the Atari screen while the mouse is captured for an emulated device (trak-ball, paddles, ST mouse and so on). F12 again brings it back.
+- F12 with no mouse device selected no longer traps the pointer inside the Atari screen. It opens Mouse Options instead, and captures the mouse as soon as a device is chosen there.
+- Fixed: the window could end up off the screen after being minimized.
+
 ## v4.2-tjlazer.5
 **Changes since v4.2-tjlazer.4**
 - Status bar: all the icons now fit in the smallest (336x240) window. The speed text used to take a fixed width and pushed the last icons off the right edge.

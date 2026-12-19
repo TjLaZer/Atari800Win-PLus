@@ -240,12 +240,14 @@ never read by that code.
   emulated device (F12: paddles, trackball, ST mouse...), the Windows
   pointer is no longer shown over the Atari screen. F12 again brings it
   back. The old hiding only worked when emulation ran in the main
-  thread.                                                Not yet confirmed
+  thread.                                                       Confirmed
 - F12 with no mouse device (19 December 2026): capturing the mouse
   while the emulated device is "None" trapped the pointer inside the
   Atari screen with nothing to control, which looked like a lock-up.
-  F12 now opens Mouse Options in that case, and a saved "captured"
-  setting has no effect until a device is chosen.        Not yet confirmed
+  F12 now opens Mouse Options in that case and captures the mouse as
+  soon as a device is chosen there. A saved "captured" setting has no
+  effect until a device is chosen.
+                 Confirmed: the dialog opens. Auto-capture: not confirmed
 - Lost window (19 December 2026): the window is no longer sized, placed
   or have its position saved while it is minimized. Doing so could leave
   it off the screen.                                     Not yet confirmed
