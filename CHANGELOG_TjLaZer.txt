@@ -214,6 +214,12 @@ never read by that code.
   that did not fit sent the window to the middle or to the top-left
   corner of the screen, where a taskbar on the left covered it, and it
   stayed there.                                          Not yet confirmed
+- Window size (19 December 2026): the frame is now corrected until the
+  view is exactly the size of the Atari picture. Built with a current
+  compiler, Windows gives the program wider borders than the old size
+  sum assumed; the picture was a few pixels short, and because of that
+  the window position was never saved, so every size change threw the
+  window to the top-left corner.                         Not yet confirmed
 - Help (19 December 2026): Help Topics, F1 and the "?" of the dialogs
   failed with "Failed to launch help", because Windows 10 and 11 cannot
   open the old WinHelp (.HLP) format. The help text was converted to one

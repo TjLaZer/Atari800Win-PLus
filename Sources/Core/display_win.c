@@ -1113,92 +1113,97 @@ Screen_SetWindowSize(
 		if( !hView )
 			hView = g_hViewWnd;
 
-		/* 4.2 TjLaZer: keep the window inside the usable part of its monitor.
-		   The place the user put the window is remembered ("anchor"). A size
-		   that does not fit there is shifted just far enough to fit, never
-		   under the taskbar, and a smaller size goes back to the anchor. */
-		if( !(nFlags & SWP_NOMOVE) )
+		/* 4.2 TjLaZer: size and place the window.
+
+		   Size: the frame is first sized from the system metrics, as before,
+		   then the view is measured and the frame corrected until the view is
+		   exactly as big as the Atari picture. The metrics alone are not
+		   enough: a program built with a current compiler gets wider window
+		   borders than the metrics say, which left the picture a few pixels
+		   short and stopped the window position from being saved (so every
+		   size change threw the window back to the top-left corner).
+
+		   Place: the spot the user put the window is remembered ("anchor").
+		   A size that does not fit there is shifted just far enough to fit
+		   inside the monitor's work area, never under the taskbar, and a
+		   smaller size goes back to the anchor. */
 		{
+			static int  s_nFixW = 0, s_nFixH = 0;		/* Learned correction of the frame size */
 			static BOOL s_bPlaced  = FALSE;
 			static int  s_nAnchorX = 0, s_nAnchorY = 0;	/* Where the user wants it */
 			static int  s_nPlacedX = 0, s_nPlacedY = 0;	/* Where we put it last    */
-			int  nTotalW = nWidth +
+			int  nTotalW, nTotalH, nPass;
+
+			for( nPass = 0; nPass < 4; nPass++ )
+			{
+				nTotalW = nWidth + s_nFixW +
 							GetSystemMetrics( SM_CXDLGFRAME ) * 2 +
 							GetSystemMetrics( SM_CXEDGE ) * 2;
-			int  nTotalH = nHeight + g_Screen.nStatusSize +
+				nTotalH = nHeight + s_nFixH + g_Screen.nStatusSize +
 							nMenuHeight +
 							GetSystemMetrics( SM_CYCAPTION ) +
 							GetSystemMetrics( SM_CYDLGFRAME ) * 2 +
 							GetSystemMetrics( SM_CYEDGE ) * 2;
-			RECT rcWork, rcWant;
-			HMONITOR    hMonitor;
-			MONITORINFO mi;
 
-			/* The saved position differs from where we put the window:
-			   the user has moved it (or this is the first call) */
-			if( !s_bPlaced || g_nStartX != s_nPlacedX || g_nStartY != s_nPlacedY )
-			{
-				s_nAnchorX = g_nStartX;
-				s_nAnchorY = g_nStartY;
-			}
-			/* Work area (screen minus taskbar) of the monitor the window is on */
-			rcWant.left   = s_nAnchorX;
-			rcWant.top    = s_nAnchorY;
-			rcWant.right  = s_nAnchorX + nTotalW;
-			rcWant.bottom = s_nAnchorY + nTotalH;
-
-			SystemParametersInfo( SPI_GETWORKAREA, 0, &rcWork, 0 );
-			hMonitor = MonitorFromRect( &rcWant, MONITOR_DEFAULTTONEAREST );
-			ZeroMemory( &mi, sizeof(mi) );
-			mi.cbSize = sizeof(mi);
-			if( hMonitor && GetMonitorInfo( hMonitor, &mi ) )
-				rcWork = mi.rcWork;
-
-			g_nStartX = s_nAnchorX;
-			if( g_nStartX + nTotalW > rcWork.right )
-				g_nStartX = rcWork.right - nTotalW;
-			if( g_nStartX < rcWork.left )
-				g_nStartX = rcWork.left;
-
-			g_nStartY = s_nAnchorY;
-			if( g_nStartY + nTotalH > rcWork.bottom )
-				g_nStartY = rcWork.bottom - nTotalH;
-			if( g_nStartY < rcWork.top )
-				g_nStartY = rcWork.top;
-
-			s_nPlacedX = g_nStartX;
-			s_nPlacedY = g_nStartY;
-			s_bPlaced  = TRUE;
-		}
-
-		/* Set main window size and position */
-		for( ;; )
-		{
-			SetWindowPos( g_hMainWnd, HWND_NOTOPMOST, g_nStartX, g_nStartY,
-				nWidth +
-					GetSystemMetrics( SM_CXDLGFRAME ) * 2 +
-					GetSystemMetrics( SM_CXEDGE ) * 2,
-				nHeight + g_Screen.nStatusSize +
-					nMenuHeight +
-					GetSystemMetrics( SM_CYCAPTION ) +
-					GetSystemMetrics( SM_CYDLGFRAME ) * 2 +
-					GetSystemMetrics( SM_CYEDGE ) * 2,
-				nFlags );
-
-			if( hView )
-			{
-				/* Add extra space to the window's height when a menu bar wraps
-				   to two or more rows; GetMenuBarInfo and GetMenuInfo require
-				   Windows 98 or "better"... */
-				GetClientRect( hView, &rc );
-
-				if( rc.bottom != nHeight )
-					nMenuHeight += nHeight - rc.bottom;
-				else
+				SetWindowPos( g_hMainWnd, HWND_NOTOPMOST, 0, 0, nTotalW, nTotalH,
+							  (nFlags | SWP_NOMOVE) & ~SWP_SHOWWINDOW );
+				if( !hView )
 					break;
+				/* Is the view exactly as big as the picture? (The height also
+				   differs when the menu bar wraps to two or more rows.) */
+				GetClientRect( hView, &rc );
+				if( rc.right == nWidth && rc.bottom == nHeight )
+					break;
+				s_nFixW += nWidth  - rc.right;
+				s_nFixH += nHeight - rc.bottom;
 			}
-			else
-				break;
+			if( !(nFlags & SWP_NOMOVE) )
+			{
+				RECT rcWork, rcWant;
+				HMONITOR    hMonitor;
+				MONITORINFO mi;
+
+				/* The saved position differs from where we put the window:
+				   the user has moved it (or this is the first call) */
+				if( !s_bPlaced || g_nStartX != s_nPlacedX || g_nStartY != s_nPlacedY )
+				{
+					s_nAnchorX = g_nStartX;
+					s_nAnchorY = g_nStartY;
+				}
+				/* Work area (screen minus taskbar) of the monitor the window is on */
+				rcWant.left   = s_nAnchorX;
+				rcWant.top    = s_nAnchorY;
+				rcWant.right  = s_nAnchorX + nTotalW;
+				rcWant.bottom = s_nAnchorY + nTotalH;
+
+				SystemParametersInfo( SPI_GETWORKAREA, 0, &rcWork, 0 );
+				hMonitor = MonitorFromRect( &rcWant, MONITOR_DEFAULTTONEAREST );
+				ZeroMemory( &mi, sizeof(mi) );
+				mi.cbSize = sizeof(mi);
+				if( hMonitor && GetMonitorInfo( hMonitor, &mi ) )
+					rcWork = mi.rcWork;
+
+				g_nStartX = s_nAnchorX;
+				if( g_nStartX + nTotalW > rcWork.right )
+					g_nStartX = rcWork.right - nTotalW;
+				if( g_nStartX < rcWork.left )
+					g_nStartX = rcWork.left;
+
+				g_nStartY = s_nAnchorY;
+				if( g_nStartY + nTotalH > rcWork.bottom )
+					g_nStartY = rcWork.bottom - nTotalH;
+				if( g_nStartY < rcWork.top )
+					g_nStartY = rcWork.top;
+
+				s_nPlacedX = g_nStartX;
+				s_nPlacedY = g_nStartY;
+				s_bPlaced  = TRUE;
+
+				SetWindowPos( g_hMainWnd, HWND_NOTOPMOST, g_nStartX, g_nStartY, 0, 0,
+							  nFlags | SWP_NOSIZE );
+			}
+			else if( nFlags & SWP_SHOWWINDOW )
+				SetWindowPos( g_hMainWnd, HWND_NOTOPMOST, 0, 0, 0, 0, nFlags | SWP_NOSIZE );
 		}
 	}
 } /* #OF# Screen_SetWindowSize */
