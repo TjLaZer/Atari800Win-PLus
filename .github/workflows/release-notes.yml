@@ -1,0 +1,39 @@
+name: Add change lists to existing releases
+
+# Run by hand (Actions > this workflow > Run workflow). For every release
+# that has a section in RELEASE_CHANGES.md and does not show it yet, the
+# section is put at the top of the release's notes. Nothing else is changed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the change list at the top of each release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          repo = os.environ['REPO']
+          text = open('RELEASE_CHANGES.md', encoding='utf-8').read()
+          rels = json.loads(subprocess.check_output(['gh', 'api', 'repos/%s/releases' % repo]))
+          for r in rels:
+              tag, body = r['tag_name'], r['body'] or ''
+              m = re.search(r'^## ' + re.escape(tag) + r'\s*\n(.*?)(?=^## |\Z)', text, re.S | re.M)
+              if not m:
+                  print(tag, 'no section'); continue
+              section = m.group(1).strip()
+              if section.splitlines()[0] in body:
+                  print(tag, 'already there'); continue
+              open('body.md', 'w', encoding='utf-8').write(section + '\n\n' + body)
+              subprocess.check_call(['gh', 'release', 'edit', tag, '--repo', repo, '--notes-file', 'body.md'])
+              print(tag, 'updated')
+          PY

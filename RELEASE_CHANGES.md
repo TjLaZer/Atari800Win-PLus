@@ -1,0 +1,26 @@
+<!-- One section per release, newest first. The build puts the section for
+     the release being published at the top of its notes on GitHub.
+     Heading = "## " + the release tag, exactly. -->
+
+## v4.2-tjlazer.5
+**Changes since v4.2-tjlazer.4**
+- Status bar: all the icons now fit in the smallest (336x240) window. The speed text used to take a fixed width and pushed the last icons off the right edge.
+
+## v4.2-tjlazer.4
+**Changes since v4.2-tjlazer.3**
+- New speaker icon on the status bar, third from the left. It shows whether sound is on or muted; click it to mute or unmute.
+- Smaller program file: 1.44 MB instead of 2.97 MB. Nothing was removed from the emulator; the build now leaves out library parts it never used.
+
+## v4.2-tjlazer.3
+**Changes since v4.2-tjlazer.2**
+- Fixed: the window jumped to the top-left corner of the screen every time the size was changed, because its position was never saved.
+- Fixed: the picture area was a few pixels too small.
+- When a bigger size does not fit where the window stands, the window shifts just enough to fit on the screen, not under the taskbar, and returns to its place at a smaller size.
+- Help works again. *Help → Help Topics*, F1 and the "?" in dialogs open the help as a page in the web browser; Windows 10 and 11 cannot open the old help file format. A topic on what is new in 4.2 was added.
+
+## v4.2-tjlazer.2
+**Changes since v4.2-tjlazer.1**
+- Fixed: the maximize button now changes the window size on every click. Many clicks used to be ignored on Windows 10 and 11.
+
+## v4.2-tjlazer.1
+**First release** of 4.2 built from source, on Jaskier's unreleased 4.2 branch.

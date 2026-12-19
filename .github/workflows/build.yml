@@ -61,4 +61,11 @@ jobs:
           $tag = "${{ inputs.release_tag }}"
           $zip = "Atari800WinPLus_$tag.zip"
           Compress-Archive -Path out\* -DestinationPath $zip
-          gh release create $tag $zip --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Atari800Win PLus 4.2 TjLaZer ($tag)" --notes-file RELEASE_NOTES.md
+          # notes = "changes since the previous release" for this tag, then the general notes
+          $all = Get-Content RELEASE_CHANGES.md -Raw
+          $m = [regex]::Match($all, "(?ms)^## " + [regex]::Escape($tag) + "\s*\r?\n(.*?)(?=^## |\z)")
+          $notes = ""
+          if ($m.Success) { $notes = $m.Groups[1].Value.Trim() + "`n`n" }
+          $notes += (Get-Content RELEASE_NOTES.md -Raw)
+          Set-Content -Path notes_out.md -Value $notes -Encoding utf8
+          gh release create $tag $zip --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Atari800Win PLus 4.2 TjLaZer ($tag)" --notes-file notes_out.md
