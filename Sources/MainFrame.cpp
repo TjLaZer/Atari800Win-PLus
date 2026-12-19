@@ -425,7 +425,8 @@ static UINT indicators[] =
 	ID_SEPARATOR,
 	ID_SEPARATOR,
 	ID_SEPARATOR,
-	ID_SEPARATOR
+	ID_SEPARATOR,
+	ID_SEPARATOR  /* 4.2 TjLaZer: sound on / muted */
 #ifdef WIN_NETWORK_GAMES
    ,ID_SEPARATOR
 #endif
@@ -3035,6 +3036,8 @@ OnSoundOptions()
 	CleanScreen();
 
 	ResumeThread();
+	/* 4.2 TjLaZer: the dialog has a "mute" box too */
+	UpdateIndicator( ID_INDICATOR_SND );
 } /* #OF# CMainFrame::OnSoundOptions */
 
 /*========================================================
@@ -3095,6 +3098,8 @@ OnSoundMute()
 	}
 
 	ResumeThread();
+	/* 4.2 TjLaZer: show the new state on the status bar */
+	UpdateIndicator( ID_INDICATOR_SND );
 } /* #OF# CMainFrame::OnSoundMute */
 
 /*========================================================
@@ -6179,6 +6184,11 @@ SetIndicatorDesc(
 				strMode.LoadString( IDS_TRAYTIP_SAV_INACTIVE + (g_Sound.pfOutput ? 1 : 0) );
 				strTip.Format( IDS_TRAYTIP_WAV, strMode );
 				break;
+			case ID_INDICATOR_SND:
+				/* 4.2 TjLaZer */
+				strMode.LoadString( _IsFlagSet( g_Sound.ulState, SS_NO_SOUND ) ? IDS_TRAYTIP_SND_MUTED : IDS_TRAYTIP_SND_ON );
+				strTip.Format( IDS_TRAYTIP_SND, strMode );
+				break;
 
 #ifdef WIN_NETWORK_GAMES
 			case ID_INDICATOR_NET:
@@ -6902,6 +6912,11 @@ MouseButtonDblClk(
 				Screen_DrawFrozen( FALSE, TRUE, !ST_ATARI_STOPPED, FALSE );
 
 				OnSoundSaveSound();
+				break;
+
+			case ID_INDICATOR_SND:
+				/* 4.2 TjLaZer: a click mutes or unmutes the sound */
+				OnSoundMute();
 				break;
 
 #ifdef WIN_NETWORK_GAMES

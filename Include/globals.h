@@ -49,12 +49,13 @@ extern "C" {
 #define ID_INDICATOR_MSG		0
 #define ID_INDICATOR_RUN		1
 #define ID_INDICATOR_VID		2
-#define ID_INDICATOR_SIO		3
-#define ID_INDICATOR_MSE		4
-#define ID_INDICATOR_JOY		5
-#define ID_INDICATOR_AVI		6
-#define ID_INDICATOR_WAV		7
-#define ID_INDICATOR_NET		8
+#define ID_INDICATOR_SND		3	/* 4.2 TjLaZer: sound on / muted */
+#define ID_INDICATOR_SIO		4
+#define ID_INDICATOR_MSE		5
+#define ID_INDICATOR_JOY		6
+#define ID_INDICATOR_AVI		7
+#define ID_INDICATOR_WAV		8
+#define ID_INDICATOR_NET		9
 
 #define WM_PLUS_CMDLINE			(WM_APP + 1)
 #define WM_PLUS_KARESET			(WM_APP + 2)

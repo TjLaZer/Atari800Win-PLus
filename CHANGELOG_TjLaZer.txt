@@ -228,6 +228,12 @@ never read by that code.
   asked from a menu item or dialog. A topic about what is new in 4.2 was
   added. Help\help2html.py in the source does the conversion.
                                 Confirmed (Help Topics opens in browser)
+- Status bar (19 December 2026): new speaker icon, third from the left
+  after the 50/60 Hz icon. It shows whether sound is on or muted, and a
+  click on it mutes or unmutes (same as Sound > Mute).
+                                                         Not yet confirmed
+- Smaller exe (19 December 2026): the build leaves out MFC's newer
+  control classes, which the program does not use. 2.97 MB -> 1.44 MB.
 - Built automatically on GitHub with Visual Studio 2022.
 - Confirmed by TjLaZer on Windows 11, 18 December 2026: starts, runs games
   at full speed, sound is clean, all four window sizes, maximize button,

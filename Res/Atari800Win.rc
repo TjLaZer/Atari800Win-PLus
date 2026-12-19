@@ -47,6 +47,8 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
 IDB_SB_TAPE_D           BITMAP                  "res\\sb_tape_d.bmp"
 IDB_SB_TAPE_E           BITMAP                  "res\\sb_tape_e.bmp"
+IDB_SB_SOUND_E          BITMAP                  "res\\sb_sound_e.bmp"
+IDB_SB_SOUND_D          BITMAP                  "res\\sb_sound_d.bmp"
 IDB_SB_CAMERA_D         BITMAP                  "res\\sb_camera_d.bmp"
 IDB_SB_CAMERA_E         BITMAP                  "res\\sb_camera_e.bmp"
 IDB_SB_RUN_E            BITMAP                  "res\\sb_run_e.bmp"
@@ -2553,6 +2555,9 @@ BEGIN
     IDS_TRAYTIP_AVI         "Video recording: %s"
     IDS_TRAYTIP_WAV         "Sound recording: %s"
     IDS_TRAYTIP_NET         "Network game: %s"
+    IDS_TRAYTIP_SND         "Sound: %s (click to switch)"
+    IDS_TRAYTIP_SND_ON      "On"
+    IDS_TRAYTIP_SND_MUTED   "Muted"
     IDS_TRAYTIP_MSE_NONE    "None"
     IDS_TRAYTIP_MSE_PADDLES "Paddles"
     IDS_TRAYTIP_MSE_TOUCHTABLET "Atari touch tablet"

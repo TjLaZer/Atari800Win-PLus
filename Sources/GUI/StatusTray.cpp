@@ -23,6 +23,7 @@ static UINT GetMouseBmpID();
 static UINT GetAutofireBmpID();
 static UINT GetCameraBmpID();
 static UINT GetTapeBmpID();
+static UINT GetSoundBmpID();
 #ifdef WIN_NETWORK_GAMES
 static UINT GetNetGameBmpID();
 #endif
@@ -31,6 +32,7 @@ static CStatusTray::StatusIconInfo_t s_aStatusIconInfo[] =
 {
 	{ ID_INDICATOR_RUN, GetRunBmpID      },
 	{ ID_INDICATOR_VID, GetVideoBmpID    },
+	{ ID_INDICATOR_SND, GetSoundBmpID    },
 	{ ID_INDICATOR_SIO, GetDiskBmpID     },
 	{ ID_INDICATOR_MSE, GetMouseBmpID    },
 	{ ID_INDICATOR_JOY, GetAutofireBmpID },
@@ -245,6 +247,22 @@ GetTapeBmpID()
 	return (g_Sound.pfOutput != NULL  ? IDB_SB_TAPE_E : IDB_SB_TAPE_D);
 
 } /* #OF# GetTapeBmpID */
+
+/*========================================================
+Function : GetSoundBmpID
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: returns an appropriate resource ID for the
+   'sound on / muted' indicator */
+static
+UINT
+/* #AS#
+   Resource ID of the bitmap */
+GetSoundBmpID()
+{
+	return (_IsFlagSet( g_Sound.ulState, SS_NO_SOUND ) ? IDB_SB_SOUND_D : IDB_SB_SOUND_E);
+
+} /* #OF# GetSoundBmpID */
 
 #ifdef WIN_NETWORK_GAMES
 /*========================================================

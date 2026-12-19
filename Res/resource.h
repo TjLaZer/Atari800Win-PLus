@@ -56,6 +56,8 @@
 #define IDI_FULL_OVERSCAN               184
 #define IDB_SB_TAPE_E                   191
 #define IDB_SB_TAPE_D                   192
+#define IDB_SB_SOUND_E                  233
+#define IDB_SB_SOUND_D                  234
 #define IDB_SB_CAMERA_E                 193
 #define IDB_SB_CAMERA_D                 194
 #define IDB_SB_TVPAL_E                  195
@@ -971,6 +973,9 @@
 #define IDS_TRAYTIP_AVI                 59561
 #define IDS_TRAYTIP_WAV                 59562
 #define IDS_TRAYTIP_NET                 59563
+#define IDS_TRAYTIP_SND                 59597
+#define IDS_TRAYTIP_SND_ON              59598
+#define IDS_TRAYTIP_SND_MUTED           59599
 #define IDS_TRAYTIP_MSE_NONE            59564
 #define IDS_TRAYTIP_MSE_PADDLES         59565
 #define IDS_TRAYTIP_MSE_TOUCHTABLET     59566
