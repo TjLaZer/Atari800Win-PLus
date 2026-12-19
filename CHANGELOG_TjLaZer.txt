@@ -232,6 +232,10 @@ never read by that code.
   after the 50/60 Hz icon. It shows whether sound is on or muted, and a
   click on it mutes or unmutes (same as Sound > Mute).
                                                                 Confirmed
+- Status bar width (19 December 2026): the speed text now takes the
+  space the icons leave. It used to claim a fixed width, so in the
+  336x240 window the last icons were pushed off the right edge.
+                                              Confirmed (all nine fit)
 - Smaller exe (19 December 2026): the build leaves out MFC's newer
   control classes, which the program does not use. 2.97 MB -> 1.44 MB.
 - Built automatically on GitHub with Visual Studio 2022.
