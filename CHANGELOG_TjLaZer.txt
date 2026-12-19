@@ -207,6 +207,13 @@ never read by that code.
   the window size. On Windows 10 and 11 many clicks used to be ignored;
   the size now changes on press, and the system "maximize" command does
   the same.                                                    Confirmed
+- Window position when the size changes (19 December 2026): a size that
+  does not fit where the window stands is shifted just far enough to fit
+  inside the screen's work area, so never under the taskbar, and a
+  smaller size returns to where the user put the window. Before, a size
+  that did not fit sent the window to the middle or to the top-left
+  corner of the screen, where a taskbar on the left covered it, and it
+  stayed there.                                          Not yet confirmed
 - Built automatically on GitHub with Visual Studio 2022.
 - Confirmed by TjLaZer on Windows 11, 18 December 2026: starts, runs games
   at full speed, sound is clean, all four window sizes, maximize button,

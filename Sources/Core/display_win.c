@@ -1104,7 +1104,6 @@ Screen_SetWindowSize(
 		int  nZoom   = Screen_GetWindowZoom();
 		int  nHeight = Screen_HEIGHT * nZoom;
 		int  nWidth  = ATARI_VIS_WIDTH * nZoom;
-		int  nVirtPos, nVirtSize;
 		RECT rc;
 
 		/* The borderless full screen covers the whole monitor; leave it alone */
@@ -1114,23 +1113,62 @@ Screen_SetWindowSize(
 		if( !hView )
 			hView = g_hViewWnd;
 
-		/* Keep the saved position on a visible monitor: a window placed for
-		   one size may hang off the desktop at a bigger one */
-		nVirtPos  = GetSystemMetrics( SM_XVIRTUALSCREEN );
-		nVirtSize = GetSystemMetrics( SM_CXVIRTUALSCREEN );
-		if( g_nStartX < nVirtPos || g_nStartX + nWidth + 16 > nVirtPos + nVirtSize )
+		/* 4.2 TjLaZer: keep the window inside the usable part of its monitor.
+		   The place the user put the window is remembered ("anchor"). A size
+		   that does not fit there is shifted just far enough to fit, never
+		   under the taskbar, and a smaller size goes back to the anchor. */
+		if( !(nFlags & SWP_NOMOVE) )
 		{
-			g_nStartX = (GetSystemMetrics( SM_CXSCREEN ) - nWidth - 16) / 2;
-			if( g_nStartX < 0 )
-				g_nStartX = 0;
-		}
-		nVirtPos  = GetSystemMetrics( SM_YVIRTUALSCREEN );
-		nVirtSize = GetSystemMetrics( SM_CYVIRTUALSCREEN );
-		if( g_nStartY < nVirtPos || g_nStartY + nHeight + 90 > nVirtPos + nVirtSize )
-		{
-			g_nStartY = (GetSystemMetrics( SM_CYSCREEN ) - nHeight - 90) / 2;
-			if( g_nStartY < 0 )
-				g_nStartY = 0;
+			static BOOL s_bPlaced  = FALSE;
+			static int  s_nAnchorX = 0, s_nAnchorY = 0;	/* Where the user wants it */
+			static int  s_nPlacedX = 0, s_nPlacedY = 0;	/* Where we put it last    */
+			int  nTotalW = nWidth +
+							GetSystemMetrics( SM_CXDLGFRAME ) * 2 +
+							GetSystemMetrics( SM_CXEDGE ) * 2;
+			int  nTotalH = nHeight + g_Screen.nStatusSize +
+							nMenuHeight +
+							GetSystemMetrics( SM_CYCAPTION ) +
+							GetSystemMetrics( SM_CYDLGFRAME ) * 2 +
+							GetSystemMetrics( SM_CYEDGE ) * 2;
+			RECT rcWork, rcWant;
+			HMONITOR    hMonitor;
+			MONITORINFO mi;
+
+			/* The saved position differs from where we put the window:
+			   the user has moved it (or this is the first call) */
+			if( !s_bPlaced || g_nStartX != s_nPlacedX || g_nStartY != s_nPlacedY )
+			{
+				s_nAnchorX = g_nStartX;
+				s_nAnchorY = g_nStartY;
+			}
+			/* Work area (screen minus taskbar) of the monitor the window is on */
+			rcWant.left   = s_nAnchorX;
+			rcWant.top    = s_nAnchorY;
+			rcWant.right  = s_nAnchorX + nTotalW;
+			rcWant.bottom = s_nAnchorY + nTotalH;
+
+			SystemParametersInfo( SPI_GETWORKAREA, 0, &rcWork, 0 );
+			hMonitor = MonitorFromRect( &rcWant, MONITOR_DEFAULTTONEAREST );
+			ZeroMemory( &mi, sizeof(mi) );
+			mi.cbSize = sizeof(mi);
+			if( hMonitor && GetMonitorInfo( hMonitor, &mi ) )
+				rcWork = mi.rcWork;
+
+			g_nStartX = s_nAnchorX;
+			if( g_nStartX + nTotalW > rcWork.right )
+				g_nStartX = rcWork.right - nTotalW;
+			if( g_nStartX < rcWork.left )
+				g_nStartX = rcWork.left;
+
+			g_nStartY = s_nAnchorY;
+			if( g_nStartY + nTotalH > rcWork.bottom )
+				g_nStartY = rcWork.bottom - nTotalH;
+			if( g_nStartY < rcWork.top )
+				g_nStartY = rcWork.top;
+
+			s_nPlacedX = g_nStartX;
+			s_nPlacedY = g_nStartY;
+			s_bPlaced  = TRUE;
 		}
 
 		/* Set main window size and position */

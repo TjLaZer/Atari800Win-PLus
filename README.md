@@ -13,7 +13,7 @@ Atari800Win PLus is an Atari 8-bit computer emulator for Windows (400/800, XL/XE
 - **New "80's TV" stretch mode:** a soft, slightly blurred picture with scan lines, like an old TV set. Find it under *View → Stretching*.
 - **Sharp picture with display scaling:** the program tells Windows not to blur it on high-DPI screens.
 - **Maximize button fixed:** every click changes the window size. On Windows 10 and 11 many clicks used to be ignored.
-- The window is kept on a visible monitor when you switch to a bigger size.
+- When a bigger size does not fit where the window stands, the window shifts just enough to fit on the screen without going under the taskbar, and goes back to its place when you return to a smaller size.
 
 ### Cartridges
 23 more `.car` cartridge types can be loaded:
