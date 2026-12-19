@@ -1566,6 +1566,12 @@ Input_ToggleMouseCapture( void )
 	}
 	else
 	{
+		/* 4.2 TjLaZer: with no mouse device selected there is nothing to
+		   control, and capturing would only trap the pointer inside the
+		   Atari screen. Do not capture. */
+		if( INPUT_MOUSE_OFF == INPUT_mouse_mode )
+			return;
+
 		_SetFlag( g_Input.ulState, IS_CAPTURE_MOUSE );
 		Input_RefreshBounds( g_hViewWnd, TRUE );
 
@@ -2218,7 +2224,8 @@ Input_RefreshBounds(
 	s_rcViewBounds.left += 2; s_rcViewBounds.right -= 2;
 	s_rcViewBounds.top += 2; s_rcViewBounds.bottom -= 2;
 
-	if( _IsFlagSet( g_Input.ulState, IS_CAPTURE_MOUSE ) && bClipCursor )
+	if( _IsFlagSet( g_Input.ulState, IS_CAPTURE_MOUSE ) && bClipCursor &&
+		INPUT_MOUSE_OFF != INPUT_mouse_mode /* 4.2 TjLaZer: see Input_ToggleMouseCapture */ )
 	{
 		/* Re-confine the cursor to a rectangular area on the view */
 		ClipCursor( NULL );

@@ -44,10 +44,11 @@ extern "C" {
 #define ST_MENU_VISIBLE \
 	(g_Screen.bLocked || !ST_MENUBAR_HIDDEN || ST_ATARI_STOPPED)
 
+/* 4.2 TjLaZer: capturing only counts while a mouse device is selected */
 #define ST_MOUSE_HIDDEN \
 	(g_Screen.ulState & SM_MODE_FULL && \
 	 g_Screen.ulState & SM_OPTN_HIDE_CURSOR || \
-	 g_Input.ulState & IS_CAPTURE_MOUSE)
+	 (g_Input.ulState & IS_CAPTURE_MOUSE && INPUT_MOUSE_OFF != INPUT_mouse_mode))
 
 #define ST_CTRLESC_CAPTURED \
 	(g_Input.ulState & IS_CAPTURE_CTRLESC || \

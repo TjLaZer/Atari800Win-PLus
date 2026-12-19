@@ -3199,6 +3199,14 @@ void
 CMainFrame::
 OnInputCaptureMouse()
 {
+	/* 4.2 TjLaZer: F12 with no mouse device selected used to trap the
+	   pointer inside the Atari screen with nothing to control. Show the
+	   Mouse Options instead, where a device can be chosen. */
+	if( !_IsFlagSet( g_Input.ulState, IS_CAPTURE_MOUSE ) && INPUT_MOUSE_OFF == INPUT_mouse_mode )
+	{
+		OnInputMouse();
+		return;
+	}
 	SuspendThread();
 	Input_ToggleMouseCapture();
 	UpdateIndicator( ID_INDICATOR_MSE );
@@ -3429,6 +3437,9 @@ MouseDeviceChanged(
 	{
 		INPUT_mouse_mode = nMouseMode;
 		WriteRegDWORD( NULL, REG_MOUSE_MODE, INPUT_mouse_mode );
+		/* 4.2 TjLaZer: switching to "no device" lets the pointer go */
+		if( INPUT_MOUSE_OFF == INPUT_mouse_mode )
+			::ClipCursor( NULL );
 
 		UpdateIndicator( ID_INDICATOR_MSE );
 	}
