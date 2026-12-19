@@ -1109,6 +1109,11 @@ Screen_SetWindowSize(
 		/* The borderless full screen covers the whole monitor; leave it alone */
 		if( s_bBorderless )
 			return;
+		/* 4.2 TjLaZer: a minimized window has no measurable view and sits at a
+		   fake position far off the screen. Sizing or placing it now would
+		   learn a nonsense correction and could leave the window lost. */
+		if( IsIconic( g_hMainWnd ) )
+			return;
 
 		if( !hView )
 			hView = g_hViewWnd;
@@ -1154,8 +1159,16 @@ Screen_SetWindowSize(
 				GetClientRect( hView, &rc );
 				if( rc.right == nWidth && rc.bottom == nHeight )
 					break;
+				if( rc.right <= 0 || rc.bottom <= 0 )
+					break;	/* Nothing to measure */
 				s_nFixW += nWidth  - rc.right;
 				s_nFixH += nHeight - rc.bottom;
+				/* Borders and a wrapped menu bar never need more than this */
+				if( s_nFixW < -64 || s_nFixW > 64 || s_nFixH < -64 || s_nFixH > 200 )
+				{
+					s_nFixW = s_nFixH = 0;
+					break;
+				}
 			}
 			if( !(nFlags & SWP_NOMOVE) )
 			{
@@ -2271,6 +2284,11 @@ Screen_ShowMousePointer(
 			ShowCursor( FALSE ); /* Hide the mouse cursor */
 			/* Re-capture the cursor */
 			Input_RefreshBounds( g_hViewWnd, TRUE );
+			/* 4.2 TjLaZer: have the view take its pointer away now (see
+			   CAtari800WinView::OnSetCursor); ShowCursor above has no effect
+			   when this runs in the emulation thread */
+			if( g_hViewWnd )
+				PostMessage( g_hViewWnd, WM_SETCURSOR, (WPARAM)g_hViewWnd, MAKELPARAM( HTCLIENT, WM_MOUSEMOVE ) );
 		}
 	}
 } /* #OF# Screen_ShowMousePointer */

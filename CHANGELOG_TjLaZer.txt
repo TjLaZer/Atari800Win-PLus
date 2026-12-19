@@ -236,6 +236,14 @@ never read by that code.
   space the icons leave. It used to claim a fixed width, so in the
   336x240 window the last icons were pushed off the right edge.
                                               Confirmed (all nine fit)
+- Mouse capture (19 December 2026): while the mouse is captured for an
+  emulated device (F12: paddles, trackball, ST mouse...), the Windows
+  pointer is no longer shown over the Atari screen. F12 again brings it
+  back. The old hiding only worked when emulation ran in the main
+  thread.                                                Not yet confirmed
+- Lost window (19 December 2026): the window is no longer sized, placed
+  or have its position saved while it is minimized. Doing so could leave
+  it off the screen.                                     Not yet confirmed
 - Smaller exe (19 December 2026): the build leaves out MFC's newer
   control classes, which the program does not use. 2.97 MB -> 1.44 MB.
 - Built automatically on GitHub with Visual Studio 2022.

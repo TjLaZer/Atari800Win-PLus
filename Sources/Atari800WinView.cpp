@@ -33,6 +33,7 @@ BEGIN_MESSAGE_MAP(CAtari800WinView, CView)
 	ON_WM_ERASEBKGND()
 	ON_WM_DESTROY()
 	ON_WM_MOUSEMOVE()
+	ON_WM_SETCURSOR()
 	ON_WM_LBUTTONDOWN()
 	ON_WM_LBUTTONUP()
 	ON_WM_RBUTTONDOWN()
@@ -450,6 +451,43 @@ OnMouseMove(
 	CView::OnMouseMove( nFlags, point );
 
 } /* #OF# CAtari800WinView::OnMouseMove */
+
+/*========================================================
+Method   : CAtari800WinView::OnSetCursor
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: no Windows pointer over the Atari screen while the mouse
+   is captured for the emulated device (F12).
+
+   The emulator already tried to hide it with ShowCursor(), but that
+   call only counts for the thread that makes it, and with threaded
+   emulation it is made by the emulation thread, so the pointer of this
+   window stayed visible. Windows asks the window itself which pointer
+   to show every time the mouse moves; answering "none" here works
+   whatever thread the emulation runs on. */
+BOOL
+/* #AS#
+   TRUE if the pointer was set here, otherwise the default result */
+CAtari800WinView::
+OnSetCursor(
+	CWnd *pWnd,     /* #IN# Window that contains the pointer */
+	UINT  nHitTest, /* #IN# Hit-test code */
+	UINT  message   /* #IN# Mouse message number */
+)
+{
+	if( HTCLIENT == nHitTest &&
+		_IsFlagSet( g_Input.ulState, IS_CAPTURE_MOUSE ) &&
+		INPUT_MOUSE_OFF != INPUT_mouse_mode &&
+		/* Greater than zero while the pointer is shown on purpose for a
+		   moment (after a pause, a menu or losing the focus) */
+		g_Screen.nShowCursor <= 0 )
+	{
+		::SetCursor( NULL );
+		return TRUE;
+	}
+	return CView::OnSetCursor( pWnd, nHitTest, message );
+
+} /* #OF# CAtari800WinView::OnSetCursor */
 
 /*========================================================
 Method   : CAtari800WinView::OnLButtonDown

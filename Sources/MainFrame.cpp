@@ -4895,8 +4895,10 @@ OnMove(
 		{
 			RECT rc;
 			::GetClientRect( hViewWnd, &rc );
-			/* We must be sure that we are in the windowed mode */
-			if( !Screen_IsBorderless() &&
+			/* We must be sure that we are in the windowed mode.
+			   4.2 TjLaZer: and not minimized, when Windows reports a fake
+			   position far off the screen that must not be saved */
+			if( !Screen_IsBorderless() && !IsIconic() &&
 				(rc.right == ATARI_VIS_WIDTH     || rc.right == ATARI_DOUBLE_VIS_WIDTH ||
 				 rc.right == ATARI_VIS_WIDTH * 3 || rc.right == ATARI_VIS_WIDTH * 4) )
 			{
