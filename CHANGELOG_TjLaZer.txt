@@ -214,6 +214,14 @@ never read by that code.
   that did not fit sent the window to the middle or to the top-left
   corner of the screen, where a taskbar on the left covered it, and it
   stayed there.                                          Not yet confirmed
+- Help (19 December 2026): Help Topics, F1 and the "?" of the dialogs
+  failed with "Failed to launch help", because Windows 10 and 11 cannot
+  open the old WinHelp (.HLP) format. The help text was converted to one
+  HTML page (Help\index.html, 341 topics, contents list, pictures, all
+  cross-links) that opens in the web browser, at the right topic when
+  asked from a menu item or dialog. A topic about what is new in 4.2 was
+  added. Help\help2html.py in the source does the conversion.
+                                                         Not yet confirmed
 - Built automatically on GitHub with Visual Studio 2022.
 - Confirmed by TjLaZer on Windows 11, 18 December 2026: starts, runs games
   at full speed, sound is clean, all four window sizes, maximize button,

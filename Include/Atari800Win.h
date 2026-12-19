@@ -59,6 +59,9 @@ private:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CAtari800WinApp)
 	public:
+	/* 4.2 TjLaZer: shows the HTML help in the web browser */
+	virtual void WinHelp(DWORD_PTR dwData, UINT nCmd = HELP_CONTEXT);
+	public:
 	virtual BOOL InitInstance();
 	virtual int ExitInstance();
 	virtual int Run();

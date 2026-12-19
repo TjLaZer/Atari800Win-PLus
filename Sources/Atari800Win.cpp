@@ -124,6 +124,92 @@ CAtari800WinApp theApp;
 // CAtari800WinApp message handlers
 
 /*========================================================
+Method   : CAtari800WinApp::WinHelp
+=========================================================*/
+/* #FN#
+   4.2 TjLaZer: Windows 10 and 11 can no longer open the old WinHelp
+   file (.HLP). The help is now one HTML page, Help\index.html next to
+   the program, shown in the default web browser. Every help request of
+   the program (Help Topics, F1, the "?" of a dialog) arrives here. */
+void
+/* #AS#
+   Nothing */
+CAtari800WinApp::
+WinHelp(
+	DWORD_PTR dwData, /* #IN# Help context number, when nCmd asks for one topic */
+	UINT      nCmd    /* #IN# Kind of help request */
+)
+{
+	WCHAR  szPage[ MAX_PATH * 2 ];
+	WCHAR *pszName;
+	DWORD  dwLen = ::GetModuleFileNameW( NULL, szPage, MAX_PATH * 2 - 32 );
+
+	pszName = dwLen ? wcsrchr( szPage, L'\\' ) : NULL;
+	if( !pszName )
+		return;
+	wcscpy( pszName + 1, L"Help\\index.html" );
+
+	if( INVALID_FILE_ATTRIBUTES == ::GetFileAttributesW( szPage ) )
+	{
+		::MessageBoxA( g_hMainWnd, "The help page was not found.\n\nIt should be in the Help folder next to the program (Help\\index.html).",
+					   "Atari800Win PLus", MB_ICONINFORMATION | MB_OK );
+		return;
+	}
+	if( (HELP_CONTEXT == nCmd || HELP_CONTEXTPOPUP == nCmd) && dwData )
+	{
+		/* One topic is wanted. The page finds it from "?ctx=number", but a
+		   file opened through the shell cannot carry such an ending, so a
+		   small page in the temporary folder is opened that passes it on. */
+		char  szUtf8[ MAX_PATH * 6 ];
+		WCHAR szTemp[ MAX_PATH * 2 ];
+		int   nUtf8 = ::WideCharToMultiByte( CP_UTF8, 0, szPage, -1, szUtf8, sizeof(szUtf8), NULL, NULL );
+		DWORD dwTemp = ::GetTempPathW( MAX_PATH, szTemp );
+
+		if( nUtf8 > 0 && dwTemp > 0 && dwTemp < MAX_PATH )
+		{
+			CStringA strUrl( "file:///" );
+			CStringA strHtml;
+			HANDLE   hFile;
+
+			for( const unsigned char *p = (const unsigned char *)szUtf8; *p; p++ )
+			{
+				if( '\\' == *p )
+					strUrl += '/';
+				else if( isalnum( *p ) || strchr( "/:._-~", *p ) )
+					strUrl += (char)*p;
+				else
+				{
+					char szHex[ 8 ];
+					sprintf( szHex, "%%%02X", *p );
+					strUrl += szHex;
+				}
+			}
+			strHtml.Format( "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Atari800Win PLus Help</title>"
+							"<script>location.replace(\"%s?ctx=%lu\");</script></head>"
+							"<body><a href=\"%s?ctx=%lu\">Open the help</a></body></html>",
+							(LPCSTR)strUrl, (unsigned long)dwData, (LPCSTR)strUrl, (unsigned long)dwData );
+
+			wcscat( szTemp, L"Atari800WinHelp.html" );
+			hFile = ::CreateFileW( szTemp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+			if( INVALID_HANDLE_VALUE != hFile )
+			{
+				DWORD dwWritten = 0;
+				::WriteFile( hFile, (LPCSTR)strHtml, strHtml.GetLength(), &dwWritten, NULL );
+				::CloseHandle( hFile );
+
+				if( (INT_PTR)::ShellExecuteW( NULL, L"open", szTemp, NULL, NULL, SW_SHOWNORMAL ) > 32 )
+					return;
+			}
+		}
+	}
+	/* The whole help, from the top */
+	if( (INT_PTR)::ShellExecuteW( NULL, L"open", szPage, NULL, NULL, SW_SHOWNORMAL ) <= 32 )
+		::MessageBoxA( g_hMainWnd, "The help page could not be opened in a web browser.\n\nYou can open Help\\index.html in the program's folder yourself.",
+					   "Atari800Win PLus", MB_ICONINFORMATION | MB_OK );
+
+} /* #OF# CAtari800WinApp::WinHelp */
+
+/*========================================================
 Method   : CAtari800WinApp::InitInstance
 =========================================================*/
 /* #FN#
