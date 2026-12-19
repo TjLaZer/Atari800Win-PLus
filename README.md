@@ -44,6 +44,9 @@ Cartridges that bring their own disk routine (disk-to-cartridge conversions, DCa
 - Typing CONT in the monitor without fixing anything stops the emulation instead of asking again and again.
 - Any cold start, or attaching a cartridge, gets a crashed Atari running again.
 
+### Sound
+- New speaker icon on the status bar, third from the left. It shows whether sound is on or muted, and a click on it mutes or unmutes.
+
 ### Help
 - *Help → Help Topics*, F1 and the "?" in dialogs work again. Windows 10 and 11 cannot open the old help file format, so the help is now an HTML page that opens in your web browser, with the original contents list, pictures and cross-links.
 

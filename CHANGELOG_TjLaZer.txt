@@ -231,7 +231,7 @@ never read by that code.
 - Status bar (19 December 2026): new speaker icon, third from the left
   after the 50/60 Hz icon. It shows whether sound is on or muted, and a
   click on it mutes or unmutes (same as Sound > Mute).
-                                                         Not yet confirmed
+                                                                Confirmed
 - Smaller exe (19 December 2026): the build leaves out MFC's newer
   control classes, which the program does not use. 2.97 MB -> 1.44 MB.
 - Built automatically on GitHub with Visual Studio 2022.

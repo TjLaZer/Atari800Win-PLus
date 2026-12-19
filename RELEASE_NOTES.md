@@ -8,6 +8,7 @@ Atari800Win PLus 4.2 with the TjLaZer 2026 changes, built from source.
 - 23 more cartridge (.car) types, including Street Fighter II and DCart (Winter Games)
 - The maximize button changes the window size on every click
 - Help works again: it is now an HTML page that opens in the web browser
+- Speaker icon on the status bar: click to mute or unmute
 - A USB joystick can be unplugged and plugged back in while the emulator runs
 - "When Atari crashes" no longer locks the program up
 - From Jaskier's unreleased 4.2 work: SDL sound output and the Olivier palettes
