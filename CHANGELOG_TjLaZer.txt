@@ -219,7 +219,7 @@ never read by that code.
   compiler, Windows gives the program wider borders than the old size
   sum assumed; the picture was a few pixels short, and because of that
   the window position was never saved, so every size change threw the
-  window to the top-left corner.                         Not yet confirmed
+  window to the top-left corner.                                Confirmed
 - Help (19 December 2026): Help Topics, F1 and the "?" of the dialogs
   failed with "Failed to launch help", because Windows 10 and 11 cannot
   open the old WinHelp (.HLP) format. The help text was converted to one
@@ -227,7 +227,7 @@ never read by that code.
   cross-links) that opens in the web browser, at the right topic when
   asked from a menu item or dialog. A topic about what is new in 4.2 was
   added. Help\help2html.py in the source does the conversion.
-                                                         Not yet confirmed
+                                Confirmed (Help Topics opens in browser)
 - Built automatically on GitHub with Visual Studio 2022.
 - Confirmed by TjLaZer on Windows 11, 18 December 2026: starts, runs games
   at full speed, sound is clean, all four window sizes, maximize button,
