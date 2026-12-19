@@ -4,6 +4,20 @@ Atari800Win PLus is an Atari 8-bit computer emulator for Windows (400/800, XL/XE
 
 **Download:** get the latest zip from the [Releases page](../../releases/latest), unzip it into a new folder and run `Atari800Win.exe`. Keep `SDL.dll` in the same folder as the exe.
 
+## Upgrading an existing install
+
+The simplest way is to unzip the whole release over your old folder and let it replace files. Your settings are kept in the Windows registry, not in the folder, so they are not touched.
+
+If you copy files by hand, coming from 4.1 you need at least:
+
+- `Atari800Win.exe`
+- `SDL.dll` from this release, next to the exe. **If the folder already has an `SDL.dll`, replace it**: a different version causes clicking sound.
+- the `Help` folder (without it the emulator runs, but help says the page was not found)
+
+The old help files `ATARI800WIN.HLP`, `ATARI800WIN.GID` and `Atari800Win.cnt` are no longer used and can be deleted. If you added cnc-ddraw (`ddraw.dll`, `ddraw.ini`) to get full screen working on Windows 10 or 11, remove it; full screen now works without it.
+
+Coming from 4.1, the first start may tell you that some settings were cleared, because 4.2 stores them in a newer layout.
+
 ## What is new compared with 4.1
 
 ### Display

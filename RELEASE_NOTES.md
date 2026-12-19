@@ -2,6 +2,8 @@ Atari800Win PLus 4.2 with the TjLaZer 2026 changes, built from source.
 
 **To use:** download the zip, unzip it into a new folder, run `Atari800Win.exe`. Keep `SDL.dll` next to the exe.
 
+**Upgrading an old install:** unzip everything over the old folder. If you copy by hand, take `Atari800Win.exe`, `SDL.dll` and the `Help` folder, and make sure `SDL.dll` is the one from this zip: an older one already in the folder causes clicking sound.
+
 **What is new compared with 4.1**
 - Window sizes 1008x720 and 1344x960, and a full screen that works on Windows 10 and 11
 - Stretch modes at every size, plus a fuzzy "80's TV" mode
