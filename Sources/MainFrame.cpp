@@ -3205,7 +3205,11 @@ OnInputCaptureMouse()
 	if( !_IsFlagSet( g_Input.ulState, IS_CAPTURE_MOUSE ) && INPUT_MOUSE_OFF == INPUT_mouse_mode )
 	{
 		OnInputMouse();
-		return;
+		/* The user pressed F12 to capture the mouse: if a device has been
+		   chosen in the dialog, go on and capture it now. Otherwise, or if
+		   the dialog has already captured it, there is nothing more to do. */
+		if( INPUT_MOUSE_OFF == INPUT_mouse_mode || _IsFlagSet( g_Input.ulState, IS_CAPTURE_MOUSE ) )
+			return;
 	}
 	SuspendThread();
 	Input_ToggleMouseCapture();
