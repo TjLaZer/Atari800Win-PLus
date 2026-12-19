@@ -324,7 +324,13 @@ ConfigureTray(
 	if( !nMsgPaneWidth )
 		nMsgPaneWidth = nWidth;
 	/* Size of the row of icons should be calculated more properly... Maybe in the future... */
-	SetPaneInfo( ID_INDICATOR_MSG, nID, nStyle, nMsgPaneWidth - (nIconWidth ? int(nMsgPaneWidth * 0.6) : -1024) );
+	/* 4.2 TjLaZer: with the icons shown, the message pane takes the space
+	   the icons leave (it used to get a fixed 40% of its first width, which
+	   pushed the last icons off the edge of the smallest window) */
+	if( nIconWidth )
+		SetPaneInfo( ID_INDICATOR_MSG, nID, nStyle | SBPS_STRETCH, 60 );
+	else
+		SetPaneInfo( ID_INDICATOR_MSG, nID, nStyle & ~SBPS_STRETCH, nMsgPaneWidth + 1024 );
 
 	if( bRedraw )
 		/* Redraw status bar */
