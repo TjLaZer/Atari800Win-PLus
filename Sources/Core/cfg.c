@@ -48,8 +48,13 @@ int PLATFORM_Initialise(int *argc, char *argv[])
 
 int PLATFORM_Exit(int run_monitor)
 {
-	if (run_monitor && Misc_LaunchMonitor())
-		return TRUE;
+	/* 4.2 TjLaZer: go through Atari_Exit, which is where the "When Atari
+	   crashes" setting is handled (ask / open monitor / do nothing) and
+	   where a crashed Atari is stopped. Opening the monitor directly from
+	   here skipped all of that: no question, CONT reopened the monitor
+	   for ever and QUIT left the emulator stuck. */
+	if (run_monitor)
+		return Atari_Exit(1);
 	return FALSE;
 };
 
