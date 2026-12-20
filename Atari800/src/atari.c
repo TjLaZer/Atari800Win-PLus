@@ -911,6 +911,15 @@ int Atari800_Exit(int run_monitor)
 #ifdef __PLUS
 	if (CPU_cim_encountered)
 		g_ulAtariState |= ATARI_CRASHED;
+#ifdef MONITOR_BREAK
+	/* 4.2 TjLaZer: the monitor has a breakpoint at $D000 that is always on,
+	   to catch a program that runs off into the hardware registers. That is
+	   a crash too, so handle it like one ("When Atari crashes" in the Misc
+	   menu) instead of opening the monitor without asking. A breakpoint or
+	   single step asked for in the monitor is left alone. */
+	else if (run_monitor && 0xd000 == MONITOR_break_addr && 0xd000 == CPU_regPC && !MONITOR_break_step)
+		g_ulAtariState |= ATARI_CRASHED;
+#endif
 #endif
 
 #ifdef STAT_UNALIGNED_WORDS
