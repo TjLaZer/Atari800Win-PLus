@@ -196,10 +196,17 @@ never read by that code.
 - Also in this build, from Jaskier's 4.2 branch: sound output through SDL
   (SDL.dll must be next to the exe), a shorter Sound options dialog,
   "Adjust external palette", and the OlivierN / OlivierP palettes.
-- Crash handling: the branch already had the three "When Atari crashes"
-  options. Kept, plus: "No" is the default answer and the box comes to the
-  front; CONT in the monitor without moving the program counter stops
-  instead of asking again; any cold start revives a crashed Atari.
+- Crash handling: up to v4.2-tjlazer.6 the source build opened the monitor
+  directly on a crash and ignored "When Atari crashes" (no question, CONT
+  reopened the monitor, QUIT had to be typed twice). Fixed in
+  v4.2-tjlazer.7: crashes go through the crash routine again, so the three
+  choices work as in Plus24; "No" is the default answer and the box comes
+  to the front; CONT in the monitor without moving the program counter
+  stops instead of asking again; QUIT stops and asks to close; a program
+  running off into $D000 counts as a crash; any cold start revives a
+  crashed Atari. Confirmed by TjLaZer on 20 December 2026 with the
+  setting on "Stop emulation"; the $D000 case and the other two choices
+  were not reported on.
 - New in the source build only: quitting while in full screen returns to a
   window first; video recording at 672x480 with Smooth or 80's TV keeps the
   right frame size.
@@ -259,7 +266,7 @@ never read by that code.
   full screen, all stretch modes, Street Fighter II (v1.14) and Winter
   Games cartridges, joystick unplug and re-detection.
   Not individually tested: the other 21 cartridge types (they share one
-  engine, which was tested on its own), and the crash-handling additions.
+  engine, which was tested on its own).
 - Settings: stored in a newer layout than 4.1, so the first run may clear
   some of them.
 

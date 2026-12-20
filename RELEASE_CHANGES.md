@@ -2,6 +2,11 @@
      the release being published at the top of its notes on GitHub.
      Heading = "## " + the release tag, exactly. -->
 
+## v4.2-tjlazer.7
+**Changes since v4.2-tjlazer.6**
+- Fixed: Misc -> When Atari crashes was ignored. A crash always opened the monitor, CONT reopened it over and over, and QUIT had to be typed twice and left the emulator stuck. Now "Ask what to do" shows the question box ("No", the default, stops emulation), "Stop emulation" stops without a box or the monitor, and "Open monitor" opens it straight away. In the monitor after a crash, CONT stops emulation unless you moved the program counter, and QUIT stops emulation and then asks whether to close the emulator.
+- A program that runs off into the hardware registers at $D000 is handled as a crash in the same way, instead of opening the monitor without asking.
+
 ## v4.2-tjlazer.6
 **Changes since v4.2-tjlazer.5**
 - Mouse capture (F12): the Windows pointer is no longer shown over the Atari screen while the mouse is captured for an emulated device (trak-ball, paddles, ST mouse and so on). F12 again brings it back.
